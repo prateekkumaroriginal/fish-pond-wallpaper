@@ -94,6 +94,10 @@ final class Pointer {
             if let alpha = info[kCGWindowAlpha as String] as? Double, alpha <= 0.01 { continue }
             guard let bounds = info[kCGWindowBounds as String] as? NSDictionary,
                   let rect = CGRect(dictionaryRepresentation: bounds) else { continue }
+            // While the desktop is revealed (a click on the wallpaper, F11, the trackpad's spread),
+            // the Dock lays an invisible window over each whole display. It isn't an app in the way.
+            if info[kCGWindowOwnerName as String] as? String == "Dock",
+               NSScreen.screens.contains(where: { $0.frame.size == rect.size }) { continue }
             if rect.contains(spot) { return false }
         }
         return true
