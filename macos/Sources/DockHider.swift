@@ -1,32 +1,46 @@
-// Keeps the macOS Dock out of the way while the pond's taskbar is on. Apps can't remove the Dock, so
-// this sets it to hide itself and wait so long before coming back that it never does, the way the
-// GNOME extension switches the Ubuntu dock off. The Dock's own settings are kept first and put back
-// when the taskbar goes or the app quits, and on the next launch if the app never got to.
+// Keeps the macOS Dock out of the way while the pond's taskbar is on, the way the GNOME extension
+// switches the Ubuntu dock off. Apps can't remove the Dock, so this moves it to the left edge, away
+// from the taskbar, and sets it to hide, to wait very long before showing, and to slide in so slowly
+// that it never gets anywhere. A delay alone isn't enough: a firm push against the edge skips it.
+// The Dock's own settings are kept first and put back when the taskbar goes or the app quits, and on
+// the next launch if the app never got to.
 
 import Foundation
 
 enum DockHider {
     private static let dock = "com.apple.dock" as CFString
     private static let saved = "dock-saved"
-    private static let delay: Double = 1000
+    /// The Dock's settings this changes, and what it sets them to.
+    private static let changes: [(String, CFPropertyList)] = [
+        ("autohide", true as CFBoolean),
+        ("autohide-delay", 1000.0 as CFNumber),
+        ("autohide-time-modifier", 1000.0 as CFNumber),
+        ("orientation", "left" as CFString),
+    ]
 
     static var isHiding: Bool { UserDefaults.standard.dictionary(forKey: saved) != nil }
 
     static func hide() {
-        guard !isHiding else { return }
-        var before: [String: Any] = [:]
-        if let value = CFPreferencesCopyAppValue("autohide" as CFString, dock) { before["autohide"] = value }
-        if let value = CFPreferencesCopyAppValue("autohide-delay" as CFString, dock) { before["autohide-delay"] = value }
+        // What the Dock had is kept only the first time: after that the Dock shows our settings.
         // An empty record still says the Dock is ours to put back.
-        UserDefaults.standard.set(before, forKey: saved)
-        CFPreferencesSetAppValue("autohide" as CFString, true as CFBoolean, dock)
-        CFPreferencesSetAppValue("autohide-delay" as CFString, delay as CFNumber, dock)
+        if !isHiding {
+            var before: [String: Any] = [:]
+            for (key, _) in changes {
+                if let value = CFPreferencesCopyAppValue(key as CFString, dock) { before[key] = value }
+            }
+            UserDefaults.standard.set(before, forKey: saved)
+        }
+        let already = changes.allSatisfy { key, value in
+            CFPreferencesCopyAppValue(key as CFString, dock).map { CFEqual($0, value) } ?? false
+        }
+        guard !already else { return }
+        for (key, value) in changes { CFPreferencesSetAppValue(key as CFString, value, dock) }
         restartDock()
     }
 
     static func restore() {
         guard let before = UserDefaults.standard.dictionary(forKey: saved) else { return }
-        for key in ["autohide", "autohide-delay"] {
+        for (key, _) in changes {
             CFPreferencesSetAppValue(key as CFString, before[key] as CFPropertyList?, dock)
         }
         UserDefaults.standard.removeObject(forKey: saved)

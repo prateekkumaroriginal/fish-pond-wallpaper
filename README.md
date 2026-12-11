@@ -161,8 +161,8 @@ and below the Finder's desktop icons.
   front. Where a window reaches into its place it slides away; rest the pointer on the bottom edge
   of the screen to bring it back. Control and 1 to 9 open the pinned apps, and the app's icon hops
   on the bar, or leaps out of the foot of the screen while the bar is hidden.
-- While the taskbar is on, the Dock is set to hide and wait so long before showing that it stays
-  away. Switching the taskbar off, from the menu or the settings, or quitting the app puts the
+- While the taskbar is on, the Dock moves to the left edge, hides, and waits and slides so slowly
+  that it stays away; a delay alone isn't enough, since a firm push against the edge skips it. Switching the taskbar off, from the menu or the settings, or quitting the app puts the
   Dock's own settings back. Window lists and New Window use the Accessibility API, which macOS asks
   you to allow once (Privacy & Security › Accessibility).
 - The desktop's menus and the pond icons are GNOME's own and aren't part of the port.
