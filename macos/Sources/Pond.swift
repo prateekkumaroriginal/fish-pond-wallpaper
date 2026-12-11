@@ -139,8 +139,9 @@ final class Pond {
         let top = NSScreen.screens.first?.frame.maxY ?? 0
         var changed = false
         for pond in windows {
-            // The area below the menu bar and beside the Dock, in window-list coordinates.
-            let area = pond.screen.visibleFrame
+            // The whole display, in window-list coordinates. The menu bar lets the pond show through
+            // and the Dock leaves it showing around its sides, so a window has to cover those too.
+            let area = pond.screen.frame
             let spot = CGRect(x: area.minX, y: top - area.maxY, width: area.width, height: area.height).insetBy(dx: 2, dy: 2)
             let covered = rects.contains { $0.contains(spot) }
             if covered != pond.covered { pond.covered = covered; changed = true }
@@ -154,7 +155,7 @@ final class Pond {
         let fps = power.fps(settings)
         for pond in windows {
             // A pond covered before its first frame still draws that frame, so it has water to show.
-            let pause = locked || asleep || away || (pond.isReady && pond.isOccluded)
+            let pause = locked || asleep || away || (settings.pauseWhenCovered && pond.isReady && pond.isOccluded)
             pond.apply(pause: pause, fps: fps, settings: settings, force: force)
         }
     }

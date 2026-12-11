@@ -149,8 +149,9 @@ and below the Finder's desktop icons.
 - **Pond Settings…** has the rest: every display or just the main one, opening at login, and the
   power settings: whether it runs on battery, when plugged in and in Low Power Mode, and the frame
   rate on battery and on mains (60, 30 or 15; 30 and 60 by default).
-- It pauses while its display is covered by one window, asleep or locked, or while another user is
-  switched in.
+- It pauses while its display is asleep or locked, or while another user is switched in, and, unless
+  **Pause while windows hide the pond** is switched off in the settings, while a full-screen app or
+  one window covering the whole display, menu bar and Dock included, hides it.
 - The taskbar, the desktop's menus and the pond icons are GNOME's own and aren't part of the port.
 
 On macOS 14 and later, a click on the desktop also slides every window away. To keep them in place,

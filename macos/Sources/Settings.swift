@@ -17,6 +17,7 @@ enum Key {
     static let batteryFps = "battery-fps"
     static let pluggedInFps = "plugged-in-fps"
     static let allDisplays = "all-displays"
+    static let pauseWhenCovered = "pause-when-covered"
 }
 
 final class Settings {
@@ -40,6 +41,7 @@ final class Settings {
             Key.batteryFps: 30,
             Key.pluggedInFps: 60,
             Key.allDisplays: true,
+            Key.pauseWhenCovered: true,
         ])
     }
 
@@ -62,6 +64,7 @@ final class Settings {
     var batteryFps: Int { get { defaults.integer(forKey: Key.batteryFps) } set { set(newValue, Key.batteryFps) } }
     var pluggedInFps: Int { get { defaults.integer(forKey: Key.pluggedInFps) } set { set(newValue, Key.pluggedInFps) } }
     var allDisplays: Bool { get { bool(Key.allDisplays) } set { set(newValue, Key.allDisplays) } }
+    var pauseWhenCovered: Bool { get { bool(Key.pauseWhenCovered) } set { set(newValue, Key.pauseWhenCovered) } }
 
     /// The light, as the menu shows it: one hour held, the real clock, or a timelapse.
     enum Light { case still, clock, lapse }

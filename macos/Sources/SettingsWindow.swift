@@ -48,7 +48,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             row(check("Run when plugged in", { s.runPluggedIn }, { s.runPluggedIn = $0 }),
                 popup(rates.map { "\($0) fps" }, { rates.firstIndex(of: s.pluggedInFps) ?? 0 }, { s.pluggedInFps = rates[$0] })),
             check("Run in Low Power Mode", { s.runInLowPower }, { s.runInLowPower = $0 }),
-            note("While the pond may not run, the normal wallpaper shows. It also pauses while its display is covered, asleep or locked."),
+            check("Pause while windows hide the pond", { s.pauseWhenCovered }, { s.pauseWhenCovered = $0 }),
+            note("While the pond may not run, the normal wallpaper shows. It always pauses while its display is asleep or locked; with the box above ticked, also while a full-screen app or one window covering the whole display hides it."),
             heading("Desktop"),
             note("Clicking the desktop drops food, but macOS may also slide every window away. To keep them in place, set System Settings › Desktop & Dock › “Click wallpaper to reveal desktop” to “Only in Stage Manager”."),
         ])
