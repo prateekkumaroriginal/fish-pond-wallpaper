@@ -101,7 +101,8 @@ final class Taskbar: NSObject, NSMenuDelegate {
         let panel = BarPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                              backing: .buffered, defer: false)
         panel.isFloatingPanel = true
-        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)))
+        // Just above the Dock, should it ever come up.
+        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -547,7 +548,9 @@ final class Taskbar: NSObject, NSMenuDelegate {
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.18
             context.timingFunction = CAMediaTimingFunction(name: show ? .easeOut : .easeIn)
-            panel.animator().setFrameOrigin(NSPoint(x: panel.frame.minX, y: y))
+            // A window's frame animates as a whole; its origin alone doesn't.
+            panel.animator().setFrame(NSRect(origin: NSPoint(x: panel.frame.minX, y: y), size: panel.frame.size),
+                                      display: true)
             panel.animator().alphaValue = show ? 1 : 0
         }
     }
