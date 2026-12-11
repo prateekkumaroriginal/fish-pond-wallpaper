@@ -18,6 +18,12 @@ enum Key {
     static let pluggedInFps = "plugged-in-fps"
     static let allDisplays = "all-displays"
     static let pauseWhenCovered = "pause-when-covered"
+    static let taskbar = "taskbar"
+    static let taskbarHide = "taskbar-hide"
+    static let taskbarReorder = "taskbar-reorder"
+    static let taskbarLeap = "taskbar-leap"
+    static let pinned = "taskbar-pinned"
+    static let runningOrder = "taskbar-running-order"
 }
 
 final class Settings {
@@ -42,6 +48,10 @@ final class Settings {
             Key.pluggedInFps: 60,
             Key.allDisplays: true,
             Key.pauseWhenCovered: true,
+            Key.taskbar: true,
+            Key.taskbarHide: "windows",
+            Key.taskbarReorder: true,
+            Key.taskbarLeap: true,
         ])
     }
 
@@ -65,6 +75,26 @@ final class Settings {
     var pluggedInFps: Int { get { defaults.integer(forKey: Key.pluggedInFps) } set { set(newValue, Key.pluggedInFps) } }
     var allDisplays: Bool { get { bool(Key.allDisplays) } set { set(newValue, Key.allDisplays) } }
     var pauseWhenCovered: Bool { get { bool(Key.pauseWhenCovered) } set { set(newValue, Key.pauseWhenCovered) } }
+
+    // The taskbar.
+    var taskbar: Bool { get { bool(Key.taskbar) } set { set(newValue, Key.taskbar) } }
+    /// When the taskbar hides: "windows" (where a window reaches into its place), "always" or "never".
+    var taskbarHide: String {
+        get { defaults.string(forKey: Key.taskbarHide) ?? "windows" }
+        set { set(newValue, Key.taskbarHide) }
+    }
+    var taskbarReorder: Bool { get { bool(Key.taskbarReorder) } set { set(newValue, Key.taskbarReorder) } }
+    var taskbarLeap: Bool { get { bool(Key.taskbarLeap) } set { set(newValue, Key.taskbarLeap) } }
+    /// The pinned apps' bundle identifiers, in order; nil until the taskbar first starts.
+    var pinned: [String]? {
+        get { defaults.stringArray(forKey: Key.pinned) }
+        set { defaults.set(newValue, forKey: Key.pinned); announce() }
+    }
+    /// The order the user dragged the running, unpinned apps into.
+    var runningOrder: [String] {
+        get { defaults.stringArray(forKey: Key.runningOrder) ?? [] }
+        set { defaults.set(newValue, forKey: Key.runningOrder) }
+    }
 
     /// The light, as the menu shows it: one hour held, the real clock, or a timelapse.
     enum Light { case still, clock, lapse }

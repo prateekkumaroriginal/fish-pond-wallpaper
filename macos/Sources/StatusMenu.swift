@@ -11,6 +11,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private var settingsWindow: SettingsWindow?
 
     private let toggle = NSMenuItem(title: "Koi Pond", action: #selector(toggleEnabled), keyEquivalent: "")
+    private let taskbar = NSMenuItem(title: "Pond Taskbar Instead of the Dock", action: #selector(toggleTaskbar), keyEquivalent: "")
+    private var onClose: (() -> Void)?
     private let reason = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let appetite = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let feed = NSMenuItem(title: "Feed Koi", action: #selector(feedKoi), keyEquivalent: "")
@@ -49,7 +51,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         volumeSlider.format = { "\(Int(($0 * 100).rounded()))%" }
 
         for entry in [toggle, reason, .separator(), appetite, feed, .separator(),
-                      hourSlider.item, clock, lapse, .separator(), rain, sound, volumeSlider.item, .separator()] {
+                      hourSlider.item, clock, lapse, .separator(), rain, sound, volumeSlider.item, .separator(), taskbar] {
             add(entry)
         }
         add(NSMenuItem(title: "Pond Settings…", action: #selector(openSettings), keyEquivalent: ","))
@@ -87,6 +89,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private func refresh() {
         let settings = pond.settings
         toggle.state = settings.enabled ? .on : .off
+        taskbar.state = settings.taskbar ? .on : .off
         let why = pond.stoppedBecause
         reason.title = why ?? ""
         reason.isHidden = why == nil
@@ -106,6 +109,21 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     // MARK: Actions
 
     @objc private func toggleEnabled() { pond.settings.enabled.toggle() }
+    @objc private func toggleTaskbar() { pond.settings.taskbar.toggle() }
+
+    /// Shows the same menu from the taskbar's fish button; `onClose` runs once it is closed.
+    func popUp(from view: NSView, at point: NSPoint, onClose: @escaping () -> Void) {
+        self.onClose = onClose
+        menuNeedsUpdate(menu)
+        menu.appearance = NSAppearance(named: .darkAqua)
+        menu.popUp(positioning: nil, at: point, in: view)
+        menu.appearance = nil
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        onClose?()
+        onClose = nil
+    }
     @objc private func feedKoi() { pond.feed() }
     @objc private func followClock() { pond.settings.light = pond.settings.light == .clock ? .still : .clock }
     @objc private func timelapse() { pond.settings.light = pond.settings.light == .lapse ? .still : .lapse }

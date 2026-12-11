@@ -50,6 +50,18 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             check("Run in Low Power Mode", { s.runInLowPower }, { s.runInLowPower = $0 }),
             check("Pause while windows hide the pond", { s.pauseWhenCovered }, { s.pauseWhenCovered = $0 }),
             note("While the pond may not run, the normal wallpaper shows. It always pauses while its display is asleep or locked; with the box above ticked, also while a full-screen app or one window covering the whole display hides it."),
+            heading("Taskbar"),
+            check("Pond taskbar instead of the Dock", { s.taskbar }, { s.taskbar = $0 }),
+            row(label("Hide it"), popup(["Under windows", "Always", "Never"],
+                                        { ["windows": 0, "always": 1, "never": 2][s.taskbarHide] ?? 0 },
+                                        { s.taskbarHide = ["windows", "always", "never"][$0] })),
+            check("Drag apps to reorder them", { s.taskbarReorder }, { s.taskbarReorder = $0 }),
+            check("Launch leap: Control+1…9 open the pinned apps", { s.taskbarLeap }, { s.taskbarLeap = $0 }),
+            row(check("Window lists in the app menus", { Windows.allowed }, { _ in
+                Windows.askOnce()
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+            })),
+            note("While the taskbar is on, the Dock is set to hide and stay hidden; switching the taskbar off or quitting puts it back. Window lists and New Window need Koi Pond allowed under Privacy & Security › Accessibility. A hidden taskbar comes back while the pointer rests on the bottom edge of the screen."),
             heading("Desktop"),
             note("Clicking the desktop drops food, but macOS may also slide every window away. To keep them in place, set System Settings › Desktop & Dock › “Click wallpaper to reveal desktop” to “Only in Stage Manager”."),
         ])

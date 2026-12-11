@@ -10,6 +10,7 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pond: Pond?
     private var menu: StatusMenu?
+    private var taskbar: Taskbar?
     private var test: PondWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -25,12 +26,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.pond = pond
         let menu = StatusMenu(pond: pond)
         self.menu = menu
+        taskbar = Taskbar(statusMenu: menu)
         // The menu bar fish can hide behind the notch, so the settings open on the first launch, and
         // again whenever the app is opened while it is already running.
         if !UserDefaults.standard.bool(forKey: "welcomed") {
             UserDefaults.standard.set(true, forKey: "welcomed")
             menu.openSettings()
         }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        // The Dock comes back as it was.
+        taskbar?.stop()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

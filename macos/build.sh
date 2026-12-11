@@ -8,7 +8,7 @@ app="dist/Koi Pond.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp macos/Info.plist "$app/Contents/"
-cp extension/renderer/pond.html "$app/Contents/Resources/"
+cp extension/renderer/pond.html extension/icons/bar-pond.svg "$app/Contents/Resources/"
 
 arch="${ARCHS:-$(uname -m)}"
 for a in $arch; do

@@ -152,7 +152,20 @@ and below the Finder's desktop icons.
 - It pauses while its display is asleep or locked, or while another user is switched in, and, unless
   **Pause while windows hide the pond** is switched off in the settings, while a full-screen app or
   one window covering the whole display, menu bar and Dock included, hides it.
-- The taskbar, the desktop's menus and the pond icons are GNOME's own and aren't part of the port.
+- The pond's taskbar takes the Dock's place: a pill at the bottom of the main display with your
+  pinned and running apps (pinned ones start as the Dock's) and the fish button, which opens the
+  pond's menu (a right click opens the settings). Click an app to open it or bring it forward,
+  click it again to hide it, middle-click for a new window, right-click for its menu: its windows,
+  **New Window**, **Hide**, pin or unpin, and **Quit**. Drag an app sideways to move it. An open app
+  has a dot under it, drawn out into a line, with light from the foot of its button, for the app in
+  front. Where a window reaches into its place it slides away; rest the pointer on the bottom edge
+  of the screen to bring it back. Control and 1 to 9 open the pinned apps, and the app's icon hops
+  on the bar, or leaps out of the foot of the screen while the bar is hidden.
+- While the taskbar is on, the Dock is set to hide and wait so long before showing that it stays
+  away. Switching the taskbar off, from the menu or the settings, or quitting the app puts the
+  Dock's own settings back. Window lists and New Window use the Accessibility API, which macOS asks
+  you to allow once (Privacy & Security › Accessibility).
+- The desktop's menus and the pond icons are GNOME's own and aren't part of the port.
 
 On macOS 14 and later, a click on the desktop also slides every window away. To keep them in place,
 set **System Settings › Desktop & Dock › Click wallpaper to reveal desktop** to **Only in Stage
