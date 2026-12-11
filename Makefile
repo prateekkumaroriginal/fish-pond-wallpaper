@@ -2,7 +2,7 @@ UUID := koi-pond@prateekkumaroriginal.github.io
 ZIP := dist/$(UUID).shell-extension.zip
 NOTES ?= ../notes
 
-.PHONY: validate page pond-icons pack install mac mac-test mac-install
+.PHONY: validate page pond-icons pack install mac mac-test mac-install saver saver-install
 
 validate:
 	node --check extension/extension.js
@@ -45,3 +45,11 @@ mac-install: mac
 	rm -rf "/Applications/Koi Pond.app"
 	cp -R "dist/Koi Pond.app" /Applications/
 	open "/Applications/Koi Pond.app"
+
+# macOS screen saver: build Koi Pond.saver into dist/, or install it for this user.
+saver:
+	./macos/build-saver.sh
+
+saver-install: saver
+	mkdir -p "$(HOME)/Library/Screen Savers"
+	cp -R "dist/Koi Pond.saver" "$(HOME)/Library/Screen Savers/"

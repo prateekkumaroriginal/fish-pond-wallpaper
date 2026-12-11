@@ -163,6 +163,16 @@ make mac-test      # opens the page in a small window and reports once the water
 make mac-install   # copies it to /Applications and starts it
 ```
 
+macOS keeps apps off the lock screen, so the pond reaches it as a screen saver: **Koi Pond.saver**
+shows the moving pond full screen while the Mac is idle, and over the lock screen if the password is
+asked for after the screen saver starts. Any key or mouse movement ends a screen saver, so it can't be
+fed; its light follows the clock. Build and install it, then pick **Koi Pond** in System Settings ›
+Screen Saver:
+
+```sh
+make saver-install   # builds dist/Koi Pond.saver and copies it to ~/Library/Screen Savers
+```
+
 How it works: `macos/Sources/PondWindow.swift` shows the page in a `WKWebView`, in a borderless window
 at the desktop window level that takes no mouse events. `Pointer.swift` polls the pointer, checks
 the window list to see that it is over bare desktop, and forwards it through the same bridge
