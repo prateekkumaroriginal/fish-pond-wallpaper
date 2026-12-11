@@ -31,6 +31,17 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
                     NSAlert(error: error).runModal()
                 }
             }),
+            heading("Light and weather"),
+            row(label("Light"), popup(["One time of day", "Follow my clock", "Timelapse"],
+                                      { [.still: 0, .clock: 1, .lapse: 2][s.light] ?? 0 },
+                                      { s.light = [.still, .clock, .lapse][$0] })),
+            row(label("Time of day"), slider(0...23.95, { s.hour }, { s.light = .still; s.hour = $0 }, { hour in
+                let minutes = Int((hour * 60).rounded())
+                return String(format: "%d:%02d", minutes / 60 % 24, minutes % 60)
+            })),
+            check("Rain", { s.rain }, { s.rain = $0 }),
+            check("Sound", { s.sound }, { s.sound = $0 }),
+            row(label("Volume"), slider(0...1, { s.volume }, { s.volume = $0 }, { "\(Int(($0 * 100).rounded()))%" })),
             heading("Power"),
             row(check("Run on battery", { s.runOnBattery }, { s.runOnBattery = $0 }),
                 popup(rates.map { "\($0) fps" }, { rates.firstIndex(of: s.batteryFps) ?? 1 }, { s.batteryFps = rates[$0] })),
@@ -75,6 +86,35 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         label.preferredMaxLayoutWidth = 380
         return label
+    }
+
+    private func label(_ text: String) -> NSView {
+        let label = NSTextField(labelWithString: text)
+        label.widthAnchor.constraint(equalToConstant: 90).isActive = true
+        return label
+    }
+
+    private func slider(_ range: ClosedRange<Double>, _ get: @escaping () -> Double,
+                        _ set: @escaping (Double) -> Void, _ format: @escaping (Double) -> String) -> NSView {
+        let slider = NSSlider(value: range.lowerBound, minValue: range.lowerBound, maxValue: range.upperBound,
+                              target: nil, action: nil)
+        slider.isContinuous = true
+        slider.widthAnchor.constraint(equalToConstant: 200).isActive = true
+        let readout = NSTextField(labelWithString: "")
+        readout.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        readout.textColor = .secondaryLabelColor
+        let action = Action {
+            readout.stringValue = format(slider.doubleValue)
+            set(slider.doubleValue)
+        }
+        slider.target = action
+        slider.action = #selector(Action.run)
+        objc_setAssociatedObject(slider, &Action.key, action, .OBJC_ASSOCIATION_RETAIN)
+        controls.append {
+            slider.doubleValue = get()
+            readout.stringValue = format(get())
+        }
+        return row(slider, readout)
     }
 
     private func row(_ views: NSView...) -> NSView {

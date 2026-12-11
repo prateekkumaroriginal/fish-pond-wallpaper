@@ -106,6 +106,7 @@ final class Pond {
             let pond = PondWindow(screen: screen, pageURL: pageURL)
             pond.onOcclusion = { [weak self] in self?.sendState() }
             pond.onLoad = { [weak self] in self?.sendState(force: true) }
+            pond.onReady = { [weak self] in self?.sendState() }
             pond.onSettings = { [weak self] in self?.fromPage($0) }
             pond.show()
             windows.append(pond)
@@ -152,7 +153,8 @@ final class Pond {
     private func sendState(force: Bool = false) {
         let fps = power.fps(settings)
         for pond in windows {
-            let pause = locked || asleep || away || pond.isOccluded
+            // A pond covered before its first frame still draws that frame, so it has water to show.
+            let pause = locked || asleep || away || (pond.isReady && pond.isOccluded)
             pond.apply(pause: pause, fps: fps, settings: settings, force: force)
         }
     }

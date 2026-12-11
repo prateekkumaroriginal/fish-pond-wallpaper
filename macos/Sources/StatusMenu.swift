@@ -112,7 +112,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func toggleRain() { pond.settings.rain.toggle() }
     @objc private func toggleSound() { pond.settings.sound.toggle() }
 
-    @objc private func openSettings() {
+    @objc func openSettings() {
         if settingsWindow == nil { settingsWindow = SettingsWindow(pond: pond) }
         settingsWindow?.show()
     }

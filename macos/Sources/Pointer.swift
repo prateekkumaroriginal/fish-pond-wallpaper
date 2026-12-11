@@ -60,7 +60,7 @@ final class Pointer {
             if !any { blocked = false } else { return }
         }
 
-        let pond = ponds().first { $0.screen.frame.contains(point) && $0.isReady }
+        let pond = ponds().first { $0.screen.frame.contains(point) }
         let bare = pond != nil && isBareDesktop(point, ponds: Set(ponds().map { $0.window.windowNumber }))
         if !bare {
             if any { blocked = true }
@@ -73,6 +73,7 @@ final class Pointer {
             inside = pond
         }
         send(pond, point, down: down, middle: middle)
+        if PondWindow.debug && (any || inside == nil) { print("koi-pond: pointer \(point) down \(down) middle \(middle)") }
         if any { captured = pond }
     }
 

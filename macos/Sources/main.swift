@@ -23,7 +23,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let pond = Pond(pageURL: page)
         self.pond = pond
-        menu = StatusMenu(pond: pond)
+        let menu = StatusMenu(pond: pond)
+        self.menu = menu
+        // The menu bar fish can hide behind the notch, so the settings open on the first launch, and
+        // again whenever the app is opened while it is already running.
+        if !UserDefaults.standard.bool(forKey: "welcomed") {
+            UserDefaults.standard.set(true, forKey: "welcomed")
+            menu.openSettings()
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        menu?.openSettings()
+        return false
     }
 
     private func selfTest(_ page: URL) {
