@@ -2,7 +2,7 @@ UUID := koi-pond@prateekkumaroriginal.github.io
 ZIP := dist/$(UUID).shell-extension.zip
 NOTES ?= ../notes
 
-.PHONY: validate page pond-icons pack install
+.PHONY: validate page pond-icons pack install mac mac-test mac-install
 
 validate:
 	node --check extension/extension.js
@@ -32,3 +32,16 @@ pack: validate
 
 install: pack
 	gnome-extensions install --force $(ZIP)
+
+# macOS: build Koi Pond.app into dist/, check that the water draws, or copy the app to /Applications.
+mac:
+	./macos/build.sh
+
+mac-test: mac
+	@open -n -W --stdout dist/self-test.log --stderr dist/self-test.log "dist/Koi Pond.app" --args --self-test; \
+	cat dist/self-test.log; grep -q '"ready":"true"' dist/self-test.log
+
+mac-install: mac
+	rm -rf "/Applications/Koi Pond.app"
+	cp -R "dist/Koi Pond.app" /Applications/
+	open "/Applications/Koi Pond.app"

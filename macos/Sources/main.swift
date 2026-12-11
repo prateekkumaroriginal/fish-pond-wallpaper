@@ -1,0 +1,64 @@
+// Koi Pond for macOS: the live koi pond from the GNOME extension, as the macOS desktop.
+//
+//   Koi Pond.app                 runs as a menu bar app, the pond under the desktop icons
+//   Koi Pond.app/…/KoiPond --self-test
+//                                opens the page in a small window, prints the renderer's report once
+//                                the water has drawn, and exits (0 if WebGL came up)
+
+import AppKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var pond: Pond?
+    private var menu: StatusMenu?
+    private var test: PondWindow?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard let page = Bundle.main.url(forResource: "pond", withExtension: "html") else {
+            FileHandle.standardError.write("Koi pond: pond.html is missing from the app bundle\n".data(using: .utf8)!)
+            exit(1)
+        }
+        if CommandLine.arguments.contains("--self-test") {
+            selfTest(page)
+            return
+        }
+        let pond = Pond(pageURL: page)
+        self.pond = pond
+        menu = StatusMenu(pond: pond)
+    }
+
+    private func selfTest(_ page: URL) {
+        guard let screen = NSScreen.main else { exit(1) }
+        let frame = NSRect(x: screen.frame.midX - 320, y: screen.frame.midY - 200, width: 640, height: 400)
+        let window = PondWindow(screen: screen, pageURL: page, testFrame: frame)
+        window.onLoad = { window.apply(pause: false, fps: 60, settings: .shared, force: true) }
+        window.onReady = {
+            // Let it swim for a moment, feed the fish, then report.
+            window.feed()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                window.report { line in
+                    print("koi-pond: \(line)")
+                    exit(line.contains("\"ready\":\"true\"") ? 0 : 2)
+                }
+            }
+        }
+        window.show()
+        NSApp.activate(ignoringOtherApps: true)
+        test = window
+        if PondWindow.debug {
+            Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+                print("koi-pond: window visible \(window.window.isVisible) occlusion \(window.window.occlusionState.rawValue) frame \(window.window.frame) number \(window.window.windowNumber)")
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
+            print("koi-pond: the water never drew")
+            exit(3)
+        }
+    }
+}
+
+setvbuf(stdout, nil, _IOLBF, 0)
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(CommandLine.arguments.contains("--self-test") ? .regular : .accessory)
+app.run()

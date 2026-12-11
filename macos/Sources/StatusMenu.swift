@@ -1,0 +1,175 @@
+// The fish in the menu bar: the macOS stand-in for both the Quick Settings toggle and the Pond window
+// on GNOME. It turns the pond on and off, shows how the fish are doing, feeds them, and holds the
+// light, the rain and the sound.
+
+import AppKit
+
+final class StatusMenu: NSObject, NSMenuDelegate {
+    private let pond: Pond
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let menu = NSMenu()
+    private var settingsWindow: SettingsWindow?
+
+    private let toggle = NSMenuItem(title: "Koi Pond", action: #selector(toggleEnabled), keyEquivalent: "")
+    private let reason = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let appetite = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let feed = NSMenuItem(title: "Feed Koi", action: #selector(feedKoi), keyEquivalent: "")
+    private let clock = NSMenuItem(title: "Follow My Clock", action: #selector(followClock), keyEquivalent: "")
+    private let lapse = NSMenuItem(title: "Timelapse", action: #selector(timelapse), keyEquivalent: "")
+    private let rain = NSMenuItem(title: "Rain", action: #selector(toggleRain), keyEquivalent: "")
+    private let sound = NSMenuItem(title: "Sound", action: #selector(toggleSound), keyEquivalent: "")
+    private let hourSlider = SliderItem(title: "Time of day", range: 0...23.95)
+    private let volumeSlider = SliderItem(title: "Volume", range: 0...1)
+
+    init(pond: Pond) {
+        self.pond = pond
+        super.init()
+
+        if let button = item.button {
+            let image = NSImage(systemSymbolName: "fish", accessibilityDescription: "Koi Pond")
+            image?.isTemplate = true
+            button.image = image
+            button.toolTip = "Koi Pond"
+        }
+
+        menu.delegate = self
+        menu.autoenablesItems = false
+        reason.isEnabled = false
+        appetite.isEnabled = false
+        hourSlider.onChange = { [weak pond] value in
+            guard let settings = pond?.settings else { return }
+            if settings.light != .still { settings.light = .still }
+            settings.hour = value
+        }
+        hourSlider.format = { value in
+            let minutes = Int((value * 60).rounded())
+            return String(format: "%d:%02d", minutes / 60 % 24, minutes % 60)
+        }
+        volumeSlider.onChange = { [weak pond] value in pond?.settings.volume = value }
+        volumeSlider.format = { "\(Int(($0 * 100).rounded()))%" }
+
+        for entry in [toggle, reason, .separator(), appetite, feed, .separator(),
+                      hourSlider.item, clock, lapse, .separator(), rain, sound, volumeSlider.item, .separator()] {
+            add(entry)
+        }
+        add(NSMenuItem(title: "Pond Settings…", action: #selector(openSettings), keyEquivalent: ","))
+        add(.separator())
+        add(NSMenuItem(title: "Quit Koi Pond", action: #selector(quit), keyEquivalent: "q"))
+        item.menu = menu
+
+        NotificationCenter.default.addObserver(forName: Pond.changed, object: nil, queue: .main) { [weak self] _ in
+            self?.refresh()
+        }
+        NotificationCenter.default.addObserver(forName: Settings.changed, object: nil, queue: .main) { [weak self] _ in
+            self?.refresh()
+        }
+        refresh()
+    }
+
+    private func add(_ entry: NSMenuItem) {
+        if entry.action != nil && entry.target == nil { entry.target = self }
+        menu.addItem(entry)
+    }
+
+    // MARK: Showing the state
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        refresh()
+        appetite.title = "Appetite: …"
+        pond.main?.status { [weak self] fed, satiety, hour in
+            guard let self else { return }
+            let mood = satiety < 0.35 ? "Hungry" : satiety < 0.8 ? "Content" : "Full"
+            self.appetite.title = "\(mood) · \(fed) pellet\(fed == 1 ? "" : "s") eaten"
+            if self.pond.settings.light != .still { self.hourSlider.value = hour }
+        }
+    }
+
+    private func refresh() {
+        let settings = pond.settings
+        toggle.state = settings.enabled ? .on : .off
+        let why = pond.stoppedBecause
+        reason.title = why ?? ""
+        reason.isHidden = why == nil
+        let live = pond.running
+        appetite.isHidden = !live
+        feed.isEnabled = live
+        clock.state = settings.light == .clock ? .on : .off
+        lapse.state = settings.light == .lapse ? .on : .off
+        rain.state = settings.rain ? .on : .off
+        sound.state = settings.sound ? .on : .off
+        if settings.light == .still { hourSlider.value = settings.hour }
+        volumeSlider.value = settings.volume
+        volumeSlider.isEnabled = settings.sound
+        item.button?.appearsDisabled = !live
+    }
+
+    // MARK: Actions
+
+    @objc private func toggleEnabled() { pond.settings.enabled.toggle() }
+    @objc private func feedKoi() { pond.feed() }
+    @objc private func followClock() { pond.settings.light = pond.settings.light == .clock ? .still : .clock }
+    @objc private func timelapse() { pond.settings.light = pond.settings.light == .lapse ? .still : .lapse }
+    @objc private func toggleRain() { pond.settings.rain.toggle() }
+    @objc private func toggleSound() { pond.settings.sound.toggle() }
+
+    @objc private func openSettings() {
+        if settingsWindow == nil { settingsWindow = SettingsWindow(pond: pond) }
+        settingsWindow?.show()
+    }
+
+    @objc private func quit() { NSApp.terminate(nil) }
+}
+
+/// A menu item holding a labelled slider, its value shown on the right.
+final class SliderItem: NSObject {
+    let item = NSMenuItem()
+    var onChange: ((Double) -> Void)?
+    var format: (Double) -> String = { String(format: "%.2f", $0) }
+    private let slider: NSSlider
+    private let label = NSTextField(labelWithString: "")
+    private let readout = NSTextField(labelWithString: "")
+
+    var value: Double {
+        get { slider.doubleValue }
+        set { slider.doubleValue = newValue; readout.stringValue = format(newValue) }
+    }
+    var isEnabled: Bool {
+        get { slider.isEnabled }
+        set { slider.isEnabled = newValue; label.textColor = newValue ? .labelColor : .disabledControlTextColor }
+    }
+
+    init(title: String, range: ClosedRange<Double>) {
+        slider = NSSlider(value: range.lowerBound, minValue: range.lowerBound, maxValue: range.upperBound,
+                          target: nil, action: nil)
+        super.init()
+        slider.target = self
+        slider.action = #selector(moved)
+        slider.isContinuous = true
+        label.stringValue = title
+        label.font = .menuFont(ofSize: 0)
+        readout.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+        readout.textColor = .secondaryLabelColor
+        readout.alignment = .right
+
+        let view = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 46))
+        for part in [label, readout, slider] as [NSView] {
+            part.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(part)
+        }
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
+            label.topAnchor.constraint(equalTo: view.topAnchor, constant: 4),
+            readout.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
+            readout.firstBaselineAnchor.constraint(equalTo: label.firstBaselineAnchor),
+            slider.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14),
+            slider.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
+            slider.topAnchor.constraint(equalTo: label.bottomAnchor, constant: 2),
+        ])
+        item.view = view
+    }
+
+    @objc private func moved() {
+        readout.stringValue = format(slider.doubleValue)
+        onChange?(slider.doubleValue)
+    }
+}

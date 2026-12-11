@@ -1,0 +1,88 @@
+// The pond's settings, kept in the app's user defaults. They are the GNOME extension's settings
+// (extension/schemas), under the same names, less the ones that belong to GNOME's own desktop.
+
+import Foundation
+
+enum Key {
+    static let enabled = "enabled"
+    static let followClock = "follow-clock"
+    static let timelapse = "timelapse"
+    static let hour = "hour"
+    static let rain = "rain"
+    static let sound = "sound"
+    static let volume = "volume"
+    static let runOnBattery = "run-on-battery"
+    static let runPluggedIn = "run-plugged-in"
+    static let runInLowPower = "run-in-low-power"
+    static let batteryFps = "battery-fps"
+    static let pluggedInFps = "plugged-in-fps"
+    static let allDisplays = "all-displays"
+}
+
+final class Settings {
+    static let shared = Settings()
+    static let changed = Notification.Name("KoiPondSettingsChanged")
+
+    private let defaults = UserDefaults.standard
+
+    private init() {
+        defaults.register(defaults: [
+            Key.enabled: true,
+            Key.followClock: false,
+            Key.timelapse: false,
+            Key.hour: 10.4,
+            Key.rain: false,
+            Key.sound: false,
+            Key.volume: 1.0,
+            Key.runOnBattery: true,
+            Key.runPluggedIn: true,
+            Key.runInLowPower: false,
+            Key.batteryFps: 30,
+            Key.pluggedInFps: 60,
+            Key.allDisplays: true,
+        ])
+    }
+
+    var enabled: Bool { get { bool(Key.enabled) } set { set(newValue, Key.enabled) } }
+    var followClock: Bool { get { bool(Key.followClock) } set { set(newValue, Key.followClock) } }
+    var timelapse: Bool { get { bool(Key.timelapse) } set { set(newValue, Key.timelapse) } }
+    var hour: Double {
+        get { defaults.double(forKey: Key.hour) }
+        set { set(min(max(newValue, 0), 23.95), Key.hour) }
+    }
+    var rain: Bool { get { bool(Key.rain) } set { set(newValue, Key.rain) } }
+    var sound: Bool { get { bool(Key.sound) } set { set(newValue, Key.sound) } }
+    var volume: Double {
+        get { defaults.double(forKey: Key.volume) }
+        set { set(min(max(newValue, 0), 1), Key.volume) }
+    }
+    var runOnBattery: Bool { get { bool(Key.runOnBattery) } set { set(newValue, Key.runOnBattery) } }
+    var runPluggedIn: Bool { get { bool(Key.runPluggedIn) } set { set(newValue, Key.runPluggedIn) } }
+    var runInLowPower: Bool { get { bool(Key.runInLowPower) } set { set(newValue, Key.runInLowPower) } }
+    var batteryFps: Int { get { defaults.integer(forKey: Key.batteryFps) } set { set(newValue, Key.batteryFps) } }
+    var pluggedInFps: Int { get { defaults.integer(forKey: Key.pluggedInFps) } set { set(newValue, Key.pluggedInFps) } }
+    var allDisplays: Bool { get { bool(Key.allDisplays) } set { set(newValue, Key.allDisplays) } }
+
+    /// The light, as the menu shows it: one hour held, the real clock, or a timelapse.
+    enum Light { case still, clock, lapse }
+    var light: Light {
+        get { timelapse ? .lapse : followClock ? .clock : .still }
+        set {
+            defaults.set(newValue == .clock, forKey: Key.followClock)
+            defaults.set(newValue == .lapse, forKey: Key.timelapse)
+            announce()
+        }
+    }
+
+    private func bool(_ key: String) -> Bool { defaults.bool(forKey: key) }
+
+    private func set(_ value: Any, _ key: String) {
+        if let old = defaults.object(forKey: key) as? NSObject, let new = value as? NSObject, old == new { return }
+        defaults.set(value, forKey: key)
+        announce()
+    }
+
+    private func announce() {
+        NotificationCenter.default.post(name: Settings.changed, object: self)
+    }
+}

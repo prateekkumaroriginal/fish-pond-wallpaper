@@ -134,6 +134,43 @@ enabled after that, run `gnome-extensions enable koi-pond@prateekkumaroriginal.g
   renderer runs without it. The page is a single local file with no network requests, and
   navigation away from it is blocked.
 
+## macOS
+
+`macos/` holds a port of the pond to macOS 13 and later: a menu bar app, **Koi Pond**, that puts the
+same page (`extension/renderer/pond.html`) on the desktop of every display, above the desktop picture
+and below the Finder's desktop icons.
+
+- The water works as it does on GNOME: hover to stir it and bring the fish over, click to drop food
+  (hold to keep sprinkling), drag lily pads, middle-click for a pebble, three quick clicks to scare a
+  fish. A press that starts on an app window never reaches the pond.
+- The fish in the menu bar stands in for both the Quick Settings toggle and the Pond window: the pond
+  on or off, how hungry the fish are and how many pellets they've eaten, **Feed Koi**, a time-of-day
+  slider, **Follow My Clock**, **Timelapse**, **Rain**, **Sound** and its volume.
+- **Pond Settings…** has the rest: every display or just the main one, opening at login, and the
+  power settings: whether it runs on battery, when plugged in and in Low Power Mode, and the frame
+  rate on battery and on mains (60, 30 or 15; 30 and 60 by default).
+- It pauses while its display is covered by one window, asleep or locked, or while another user is
+  switched in.
+- The taskbar, the desktop's menus and the pond icons are GNOME's own and aren't part of the port.
+
+On macOS 14 and later, a click on the desktop also slides every window away. To keep them in place,
+set **System Settings › Desktop & Dock › Click wallpaper to reveal desktop** to **Only in Stage
+Manager**.
+
+```sh
+make mac           # builds dist/Koi Pond.app (needs the Xcode command line tools)
+make mac-test      # opens the page in a small window and reports once the water has drawn
+make mac-install   # copies it to /Applications and starts it
+```
+
+How it works: `macos/Sources/PondWindow.swift` shows the page in a `WKWebView`, in a borderless window
+at the desktop window level that takes no mouse events. `Pointer.swift` polls the pointer, checks
+the window list to see that it is over bare desktop, and forwards it through the same bridge
+(`scripts/bridge.js`) the GNOME renderer uses. Polling needs none of the privacy permissions an event
+tap would. `Pond.swift` keeps a pond on each display and pauses them, `Power.swift` reads the power
+source and Low Power Mode, and `Settings.swift` keeps the extension's settings, under the same names,
+in the app's user defaults. Set `KOI_POND_DEBUG=1` to log each pond's state every few seconds.
+
 ## Updating the pond
 
 `pond.html` is built from the pond's sources in the `fable-pond` folder of the

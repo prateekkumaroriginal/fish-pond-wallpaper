@@ -1,0 +1,114 @@
+// The settings window: the pond's power settings, the displays it covers, and opening at login.
+// The macOS stand-in for the Pond and Power pages of extension/prefs.js.
+
+import AppKit
+import ServiceManagement
+
+final class SettingsWindow: NSObject, NSWindowDelegate {
+    private let pond: Pond
+    private let window: NSWindow
+    private var controls: [() -> Void] = []
+
+    init(pond: Pond) {
+        self.pond = pond
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 10),
+                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.title = "Koi Pond Settings"
+        window.isReleasedWhenClosed = false
+        super.init()
+        window.delegate = self
+
+        let s = pond.settings
+        let rates = [60, 30, 15]
+        let stack = NSStackView(views: [
+            heading("Pond"),
+            check("Show the pond", { s.enabled }, { s.enabled = $0 }),
+            check("Cover every display", { s.allDisplays }, { s.allDisplays = $0 }),
+            check("Open at login", { SMAppService.mainApp.status == .enabled }, { on in
+                do {
+                    if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                } catch {
+                    NSAlert(error: error).runModal()
+                }
+            }),
+            heading("Power"),
+            row(check("Run on battery", { s.runOnBattery }, { s.runOnBattery = $0 }),
+                popup(rates.map { "\($0) fps" }, { rates.firstIndex(of: s.batteryFps) ?? 1 }, { s.batteryFps = rates[$0] })),
+            row(check("Run when plugged in", { s.runPluggedIn }, { s.runPluggedIn = $0 }),
+                popup(rates.map { "\($0) fps" }, { rates.firstIndex(of: s.pluggedInFps) ?? 0 }, { s.pluggedInFps = rates[$0] })),
+            check("Run in Low Power Mode", { s.runInLowPower }, { s.runInLowPower = $0 }),
+            note("While the pond may not run, the normal wallpaper shows. It also pauses while its display is covered, asleep or locked."),
+            heading("Desktop"),
+            note("Clicking the desktop drops food, but macOS may also slide every window away. To keep them in place, set System Settings › Desktop & Dock › “Click wallpaper to reveal desktop” to “Only in Stage Manager”."),
+        ])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 10
+        stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        stack.widthAnchor.constraint(equalToConstant: 420).isActive = true
+        window.contentView = stack
+
+        NotificationCenter.default.addObserver(forName: Settings.changed, object: nil, queue: .main) { [weak self] _ in
+            self?.controls.forEach { $0() }
+        }
+    }
+
+    func show() {
+        controls.forEach { $0() }
+        NSApp.activate(ignoringOtherApps: true)
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    // MARK: Building the controls
+
+    private func heading(_ text: String) -> NSView {
+        let label = NSTextField(labelWithString: text)
+        label.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+        return label
+    }
+
+    private func note(_ text: String) -> NSView {
+        let label = NSTextField(wrappingLabelWithString: text)
+        label.textColor = .secondaryLabelColor
+        label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        label.preferredMaxLayoutWidth = 380
+        return label
+    }
+
+    private func row(_ views: NSView...) -> NSView {
+        let row = NSStackView(views: views)
+        row.orientation = .horizontal
+        row.spacing = 12
+        return row
+    }
+
+    private func check(_ title: String, _ get: @escaping () -> Bool, _ set: @escaping (Bool) -> Void) -> NSButton {
+        let button = NSButton(checkboxWithTitle: title, target: nil, action: nil)
+        let action = Action { set(button.state == .on) }
+        button.target = action
+        button.action = #selector(Action.run)
+        objc_setAssociatedObject(button, &Action.key, action, .OBJC_ASSOCIATION_RETAIN)
+        controls.append { button.state = get() ? .on : .off }
+        return button
+    }
+
+    private func popup(_ titles: [String], _ get: @escaping () -> Int, _ set: @escaping (Int) -> Void) -> NSPopUpButton {
+        let button = NSPopUpButton(frame: .zero, pullsDown: false)
+        button.addItems(withTitles: titles)
+        let action = Action { set(button.indexOfSelectedItem) }
+        button.target = action
+        button.action = #selector(Action.run)
+        objc_setAssociatedObject(button, &Action.key, action, .OBJC_ASSOCIATION_RETAIN)
+        controls.append { button.selectItem(at: get()) }
+        return button
+    }
+}
+
+private final class Action: NSObject {
+    nonisolated(unsafe) static var key = 0
+    let body: () -> Void
+    init(_ body: @escaping () -> Void) { self.body = body }
+    @objc func run() { body() }
+}
