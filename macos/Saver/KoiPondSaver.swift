@@ -24,13 +24,27 @@ final class KoiPondSaverView: ScreenSaverView, WKNavigationDelegate {
         setUp()
     }
 
+    /// Problems, written to koi-pond-saver.log in the screen saver host's temporary folder
+    /// (~/Library/Containers/com.apple.ScreenSaver.Engine.legacyScreenSaver/Data/tmp).
+    private func note(_ text: String) {
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("koi-pond-saver.log")
+        let line = "\(Date()) #\(ObjectIdentifier(self).hashValue % 1000) \(text)\n"
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile(); handle.write(line.data(using: .utf8)!); try? handle.close()
+        } else {
+            try? line.write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+
     private func setUp() {
         wantsLayer = true
         layer?.backgroundColor = NSColor(red: 0x0c / 255, green: 0x17 / 255, blue: 0x1d / 255, alpha: 1).cgColor
         // The page draws its own frames; the saver's own animation timer only has to stay out of the way.
         animationTimeInterval = 1
 
-        guard let page = Bundle(for: KoiPondSaverView.self).url(forResource: "pond", withExtension: "html") else { return }
+        guard let page = Bundle(for: KoiPondSaverView.self).url(forResource: "pond", withExtension: "html") else {
+            note("no pond.html"); return
+        }
         pageURL = page
         let config = WKWebViewConfiguration()
         config.suppressesIncrementalRendering = true
@@ -38,6 +52,14 @@ final class KoiPondSaverView: ScreenSaverView, WKNavigationDelegate {
         web.autoresizingMask = [.width, .height]
         web.setValue(false, forKey: "drawsBackground")
         web.navigationDelegate = self
+        // The screen saver host shows the saver through a window that macOS never reports as visible,
+        // and WebKit stops drawing a page in an occluded window. WebKit can be told not to look.
+        let ignoreOcclusion = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
+        if web.responds(to: ignoreOcclusion) {
+            web.perform(ignoreOcclusion, with: false)
+        } else {
+            note("WebKit can't ignore occlusion")
+        }
         addSubview(web)
         web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
         view = web
@@ -89,7 +111,12 @@ final class KoiPondSaverView: ScreenSaverView, WKNavigationDelegate {
         decisionHandler(action.request.url?.standardizedFileURL == pageURL?.standardizedFileURL ? .allow : .cancel)
     }
 
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        note("load failed \(error)")
+    }
+
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        note("web content process ended")
         loaded = false
         if let pageURL { webView.loadFileURL(pageURL, allowingReadAccessTo: pageURL.deletingLastPathComponent()) }
     }
