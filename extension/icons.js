@@ -27,7 +27,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const SETTING = 'pond-icons';
 const EARLIER = 'icons-previous';
 const THEME = 'KoiPond';
-const NOTE = 'The koi pond\'s icons. Made by the Koi Pond Wallpaper extension, which removes it again.';
+const NOTE = 'The koi pond\'s icons. Made by the Fish Pond Wallpaper extension, which removes it again.';
 const PARTS = [['pond/apps', 'Applications', 64], ['pond/places', 'Places', 64], ['tinted/apps', 'Applications', 128]];
 const CUSTOM_ICON = 'metadata::custom-icon';
 const TINT_DELAY_MS = 1500;   // apps are often installed several at a time
@@ -142,7 +142,7 @@ export class PondIcons {
             }
             this._writeIndex();
         } catch (error) {
-            console.warn(`Koi pond: could not set up its icons: ${error.message}`);
+            console.warn(`Fish Pond Wallpaper: could not set up its icons: ${error.message}`);
             return;
         }
         this._tint();
@@ -232,7 +232,7 @@ export class PondIcons {
                 }
             });
         } catch (error) {
-            console.warn(`Koi pond: could not tint the other apps' icons: ${error.message}`);
+            console.warn(`Fish Pond Wallpaper: could not tint the other apps' icons: ${error.message}`);
             finish();
         }
     }
@@ -321,7 +321,8 @@ export class PondIcons {
         try {
             // Only a folder this extension made.
             const [, index] = GLib.file_get_contents(`${this._folder}/index.theme`);
-            if (new TextDecoder().decode(index).includes(NOTE))
+            const contents = new TextDecoder().decode(index);
+            if (contents.includes(NOTE) || contents.includes(NOTE.replace('Fish Pond Wallpaper', 'Koi Pond Wallpaper')))
                 deleteTree(Gio.File.new_for_path(this._folder));
         } catch {}
         if (was && !this._destroyed)

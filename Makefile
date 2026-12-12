@@ -33,23 +33,23 @@ pack: validate
 install: pack
 	gnome-extensions install --force $(ZIP)
 
-# macOS: build Koi Pond.app into dist/, check that the water draws, or copy the app to /Applications.
+# macOS: build Fish Pond Wallpaper.app into dist/, check that the water draws, or copy the app to /Applications.
 mac:
 	./macos/build.sh
 
 mac-test: mac
-	@open -n -W --stdout dist/self-test.log --stderr dist/self-test.log "dist/Koi Pond.app" --args --self-test; \
+	@open -n -W --stdout dist/self-test.log --stderr dist/self-test.log "dist/Fish Pond Wallpaper.app" --args --self-test; \
 	cat dist/self-test.log; grep -q '"ready":"true"' dist/self-test.log
 
 mac-install: mac
-	rm -rf "/Applications/Koi Pond.app"
-	cp -R "dist/Koi Pond.app" /Applications/
-	open "/Applications/Koi Pond.app"
+	rm -rf "/Applications/Fish Pond Wallpaper.app"
+	cp -R "dist/Fish Pond Wallpaper.app" /Applications/
+	open "/Applications/Fish Pond Wallpaper.app"
 
-# macOS screen saver: build Koi Pond.saver into dist/, or install it for this user.
+# macOS screen saver: build Fish Pond Wallpaper.saver into dist/, or install it for this user.
 saver:
 	./macos/build-saver.sh
 
 saver-install: saver
 	mkdir -p "$(HOME)/Library/Screen Savers"
-	cp -R "dist/Koi Pond.saver" "$(HOME)/Library/Screen Savers/"
+	cp -R "dist/Fish Pond Wallpaper.saver" "$(HOME)/Library/Screen Savers/"

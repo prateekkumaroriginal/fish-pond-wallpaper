@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Koi pond wallpaper</title>
+<title>Fish Pond Wallpaper</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0c171d}
 *,*::before,*::after{box-sizing:border-box}
@@ -279,7 +279,7 @@ function skyLabel() {
 }
 sky.atm=atmosphere(sky.hour,0,0);
 
-/* Koi pond: a small physically based pond. The water surface is a wave simulation plus wind ripples,
+/* Fish Pond Wallpaper: a small physically based pond. The water surface is a wave simulation plus wind ripples,
    light is refracted through it onto a generated pond bed to form caustics, and the fish swim on
    jointed spines under the surface. */
 const KOI_METERS = .62;
@@ -2145,7 +2145,7 @@ function pondSetup() {
     pondGL.programs=Object.fromEntries(building.map(([name,item]) => [name,pondProgram(gl,item)]));
     return true;
   } catch (error) {
-    console.warn('Koi pond falls back to a still image:',error);
+    console.warn('Fish Pond Wallpaper falls back to a still image:',error);
     pondGL.failed=true;
     desktop.dataset.fallback='true';
     if (pondGL.software) showNotice('This browser is drawing without the graphics card, so the pond is shown as a still. Turn on graphics (hardware) acceleration in the browser settings to see it live.');
@@ -2955,7 +2955,7 @@ function windowContent(id) {
     case 'launcher': return `<div class="rows">${['files','notes','pond','workspace'].map(appRow).join('')}</div>`;
     case 'workspace': return `<div class="rows">${WORKSPACES.map((label,i) => `<button class="row" type="button" data-space="${i}" aria-pressed="${i===desk.space}">${icon('panels-top-left')}${label}<span class="end">${i===desk.space ? icon('check') : desk.spaces[i].running.size}</span></button>`).join('')}</div>`;
     case 'files': {
-      const files = [['Koi pond','Scene','image'],['Field notes','Notebook','file-text'],['Pond controls','Application','settings-2']];
+      const files = [['Fish Pond Wallpaper','Scene','image'],['Field notes','Notebook','file-text'],['Pond controls','Application','settings-2']];
       const chosen = files[desk.file];
       return `<div class="rows">${files.map(([label,kind,glyph],i) => `<button type="button" class="row" data-file="${i}" aria-pressed="${desk.file===i}">${icon(glyph)}${label}<span class="end">${kind}</span></button>`).join('')}</div>${chosen ? `<div class="details"><strong>${chosen[0]}</strong><span>${chosen[1]}</span></div><div class="button-row">${action('open-file','arrow-up-right','Open')}</div>` : ''}`;
     }

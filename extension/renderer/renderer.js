@@ -1,4 +1,4 @@
-// Koi pond renderer: a borderless WebKitGTK window that shows pond.html.
+// Fish Pond Wallpaper renderer: a borderless WebKitGTK window that shows pond.html.
 //
 // The shell extension starts this process, turns its window into the desktop window, and talks to
 // it over stdin with one JSON object per line:
@@ -213,7 +213,7 @@ const app = new Gtk.Application({
 app.connect('activate', () => {
     const window = new Gtk.ApplicationWindow({
         application: app,
-        title: 'Koi pond',
+        title: 'Fish Pond Wallpaper',
         decorated: false,
         default_width: width,
         default_height: height,

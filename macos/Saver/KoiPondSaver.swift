@@ -1,4 +1,4 @@
-// Koi Pond as a screen saver: the same page as the wallpaper (pond.html), full screen and on its own.
+// Fish Pond Wallpaper as a screen saver: the same page as the wallpaper (pond.html), full screen and on its own.
 // macOS keeps third-party drawing off the lock screen, but a screen saver runs over it, so this is
 // how the moving pond reaches it. Any input ends a screen saver, so nothing is forwarded to the page:
 // the fish swim, the light follows the clock, and the pond stays quiet.

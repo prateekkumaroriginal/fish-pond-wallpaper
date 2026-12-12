@@ -1,10 +1,10 @@
 #!/bin/sh
-# Build Koi Pond.app for macOS into dist/, from macos/Sources and the wallpaper page the GNOME
+# Build Fish Pond Wallpaper.app for macOS into dist/, from macos/Sources and the wallpaper page the GNOME
 # extension uses (extension/renderer/pond.html). Needs the Xcode command line tools.
 set -eu
 cd "$(dirname "$0")/.."
 
-app="dist/Koi Pond.app"
+app="dist/Fish Pond Wallpaper.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp macos/Info.plist "$app/Contents/"

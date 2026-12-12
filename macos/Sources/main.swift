@@ -1,7 +1,7 @@
-// Koi Pond for macOS: the live koi pond from the GNOME extension, as the macOS desktop.
+// Fish Pond Wallpaper for macOS: the live koi pond from the GNOME extension, as the macOS desktop.
 //
-//   Koi Pond.app                 runs as a menu bar app, the pond under the desktop icons
-//   Koi Pond.app/…/KoiPond --self-test
+//   Fish Pond Wallpaper.app                 runs as a menu bar app, the pond under the desktop icons
+//   Fish Pond Wallpaper.app/…/KoiPond --self-test
 //                                opens the page in a small window, prints the renderer's report once
 //                                the water has drawn, and exits (0 if WebGL came up)
 
@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let page = Bundle.main.url(forResource: "pond", withExtension: "html") else {
-            FileHandle.standardError.write("Koi pond: pond.html is missing from the app bundle\n".data(using: .utf8)!)
+            FileHandle.standardError.write("Fish Pond Wallpaper: pond.html is missing from the app bundle\n".data(using: .utf8)!)
             exit(1)
         }
         if CommandLine.arguments.contains("--self-test") {

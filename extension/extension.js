@@ -1,4 +1,4 @@
-// Koi Pond Wallpaper: runs renderer/renderer.js (a WebKitGTK window showing the pond) and turns its
+// Fish Pond Wallpaper: runs renderer/renderer.js (a WebKitGTK window showing the pond) and turns its
 // window into the desktop: below every other window, including the desktop icons, on every
 // workspace, and left out of the overview, the dash and Alt+Tab.
 //
@@ -103,10 +103,10 @@ const PondToggle = GObject.registerClass(
 class PondToggle extends QuickSettings.QuickMenuToggle {
     _init(extension, settings) {
         const gicon = Gio.icon_new_for_string(`${extension.path}/icons/koi-pond-symbolic.svg`);
-        super._init({title: 'Koi pond', gicon, toggleMode: true});
+        super._init({title: 'Fish Pond Wallpaper', gicon, toggleMode: true});
         this._settings = settings;
         settings.bind('enabled', this, 'checked', Gio.SettingsBindFlags.DEFAULT);
-        this.menu.setHeader(gicon, 'Koi pond');
+        this.menu.setHeader(gicon, 'Fish Pond Wallpaper');
         for (const [key, label] of [['follow-clock', 'Follow the time of day'], ['rain', 'Rain'], ['sound', 'Sound'],
             ['taskbar', 'Pond taskbar instead of the dock']]) {
             const item = new PopupMenu.PopupSwitchMenuItem(label, settings.get_boolean(key));
@@ -303,7 +303,7 @@ export default class KoiPondExtension extends Extension {
             process = client.spawnv(global.display,
                 [gjs, '-m', `${this.path}/renderer/renderer.js`, `${monitor.width}`, `${monitor.height}`]);
         } catch (error) {
-            console.error(`Koi pond: could not start the renderer: ${error.message}`);
+            console.error(`Fish Pond Wallpaper: could not start the renderer: ${error.message}`);
             return;
         }
         const run = {
@@ -349,7 +349,7 @@ export default class KoiPondExtension extends Extension {
             } else if (/^window( \d+){5}$|^window$/.test(line)) {
                 this._setLift(line.split(' ').slice(1).map(Number));
             } else {
-                console.log(`Koi pond: ${line}`);
+                console.log(`Fish Pond Wallpaper: ${line}`);
             }
             next();
         });
@@ -436,7 +436,7 @@ export default class KoiPondExtension extends Extension {
         this._forget();
         this._failures = ranFor > 60 ? 0 : this._failures + 1;
         if (this._failures > 5) {
-            console.error('Koi pond: the renderer keeps crashing; giving up until the toggle is switched again');
+            console.error('Fish Pond Wallpaper: the renderer keeps crashing; giving up until the toggle is switched again');
             this._failures = 0;
             this._settings.set_boolean('enabled', false);
             return;

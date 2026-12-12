@@ -47,7 +47,7 @@ final class PondWindow: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         window.hasShadow = false
         window.isOpaque = true
         window.backgroundColor = NSColor(red: 0x0c / 255, green: 0x17 / 255, blue: 0x1d / 255, alpha: 1)
-        window.title = "Koi pond"
+        window.title = "Fish Pond Wallpaper"
         if testFrame == nil {
             // Above the desktop picture, below the desktop icons and every app window.
             window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 1)

@@ -1,4 +1,4 @@
-# Koi Pond Wallpaper
+# Fish Pond Wallpaper
 
 A GNOME Shell extension that makes a live koi pond your desktop wallpaper. It's the
 [spring garden pond](https://notes.prateekkumar.site/fable-pond-1) from my notes, running as the
@@ -41,7 +41,7 @@ desktop itself: five fish and a shoal of fry, water lilies, drifting petals and 
 - The pond pauses while the desktop can't be seen: a maximized or fullscreen window, the Activities
   overview, or the lock screen.
 - It runs at 30 fps on battery and 60 fps on mains power, unless the settings say otherwise.
-- A **Koi pond** toggle in Quick Settings turns it on and off. It starts at login. The toggle's menu
+- A **Fish Pond Wallpaper** toggle in Quick Settings turns it on and off. It starts at login. The toggle's menu
   has **Follow the time of day**, **Rain** and **Sound**, the same settings as the Pond window, kept
   across restarts. It also has **Pond taskbar instead of the dock**: switch that off and the taskbar
   goes and the dock comes back.
@@ -136,7 +136,7 @@ enabled after that, run `gnome-extensions enable koi-pond@prateekkumaroriginal.g
 
 ## macOS
 
-`macos/` holds a port of the pond to macOS 13 and later: a menu bar app, **Koi Pond**, that puts the
+`macos/` holds a port of the pond to macOS 13 and later: a menu bar app, **Fish Pond Wallpaper**, that puts the
 same page (`extension/renderer/pond.html`) on the desktop of every display, above the desktop picture
 and below the Finder's desktop icons.
 
@@ -172,19 +172,19 @@ set **System Settings › Desktop & Dock › Click wallpaper to reveal desktop**
 Manager**.
 
 ```sh
-make mac           # builds dist/Koi Pond.app (needs the Xcode command line tools)
+make mac           # builds dist/Fish Pond Wallpaper.app (needs the Xcode command line tools)
 make mac-test      # opens the page in a small window and reports once the water has drawn
 make mac-install   # copies it to /Applications and starts it
 ```
 
-macOS keeps apps off the lock screen, so the pond reaches it as a screen saver: **Koi Pond.saver**
+macOS keeps apps off the lock screen, so the pond reaches it as a screen saver: **Fish Pond Wallpaper.saver**
 shows the moving pond full screen while the Mac is idle, and over the lock screen if the password is
 asked for after the screen saver starts. Any key or mouse movement ends a screen saver, so it can't be
-fed; its light follows the clock. Build and install it, then pick **Koi Pond** in System Settings ›
+fed; its light follows the clock. Build and install it, then pick **Fish Pond Wallpaper** in System Settings ›
 Screen Saver:
 
 ```sh
-make saver-install   # builds dist/Koi Pond.saver and copies it to ~/Library/Screen Savers
+make saver-install   # builds dist/Fish Pond Wallpaper.saver and copies it to ~/Library/Screen Savers
 ```
 
 How it works: `macos/Sources/PondWindow.swift` shows the page in a `WKWebView`, in a borderless window
@@ -215,7 +215,7 @@ make page NOTES=../notes
 ## Debugging
 
 Set `KOI_POND_DEBUG=1` in the shell's environment and the renderer logs the page's console and pond
-state to the journal: `journalctl --user -f | grep 'Koi pond'`.
+state to the journal: `journalctl --user -f | grep 'Fish Pond Wallpaper'`.
 
 ## Testing without logging out
 

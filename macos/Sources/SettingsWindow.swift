@@ -13,7 +13,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         self.pond = pond
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 10),
                           styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        window.title = "Koi Pond Settings"
+        window.title = "Fish Pond Wallpaper Settings"
         window.isReleasedWhenClosed = false
         super.init()
         window.delegate = self
@@ -61,7 +61,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
                 Windows.askOnce()
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
             })),
-            note("While the taskbar is on, the Dock is set to hide and stay hidden; switching the taskbar off or quitting puts it back. Window lists and New Window need Koi Pond allowed under Privacy & Security › Accessibility. A hidden taskbar comes back while the pointer rests on the bottom edge of the screen."),
+            note("While the taskbar is on, the Dock is set to hide and stay hidden; switching the taskbar off or quitting puts it back. Window lists and New Window need Fish Pond Wallpaper allowed under Privacy & Security › Accessibility. A hidden taskbar comes back while the pointer rests on the bottom edge of the screen."),
             heading("Desktop", symbol: "desktopcomputer"),
             note("Clicking the desktop drops food, but macOS may also slide every window away. To keep them in place, set System Settings › Desktop & Dock › “Click wallpaper to reveal desktop” to “Only in Stage Manager”."),
         ])

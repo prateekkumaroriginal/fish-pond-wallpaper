@@ -1,5 +1,5 @@
 // The pond's settings window. It opens from the Extensions app, from "Pond settings" in the Quick
-// Settings menu of the Koi pond toggle, and with a right-click on the taskbar's fish button.
+// Settings menu of the Fish Pond Wallpaper toggle, and with a right-click on the taskbar's fish button.
 //
 //   Pond      on or off, the sky, the rain and the sound: what the Pond window on the desktop has too,
 //             the desktop icons' selection rectangle, and the pond's icons for the whole system

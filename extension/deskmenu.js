@@ -22,7 +22,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const SETTING = 'desktop-menus';
 const ICONS_APP = 'ding@rastersoft.com';
 const STYLESHEET = 'desktop-menu.css';
-const NOTE = '/* Koi Pond Wallpaper: the pond\'s look for the desktop\'s right-click menus. The extension adds and removes these two lines. */';
+const NOTE = '/* Fish Pond Wallpaper: the pond\'s look for the desktop\'s right-click menus. The extension adds and removes these two lines. */';
 const MENUS = [Meta.WindowType.DROPDOWN_MENU, Meta.WindowType.POPUP_MENU];
 const RADIUS = 15;   // the menu's corner radius in desktop-menu.css
 const PANEL = [14 / 255, 49 / 255, 46 / 255];   // its background colour there
@@ -103,7 +103,7 @@ export class DesktopMenus {
         try {
             Main.extensionManager.lookup(ICONS_APP)?.stateObj?.data?.currentProcess?.subprocess?.send_signal(15);
         } catch (error) {
-            console.warn(`Koi pond: could not restart the desktop icons, so their menus change at the next login: ${error.message}`);
+            console.warn(`Fish Pond Wallpaper: could not restart the desktop icons, so their menus change at the next login: ${error.message}`);
         }
     }
 
@@ -116,7 +116,7 @@ export class DesktopMenus {
             before = new TextDecoder().decode(file.load_contents(null)[1]);
         } catch {}
         const others = (before ?? '').split('\n')
-            .filter(line => line !== NOTE && !(line.startsWith('@import') && line.includes(`/${STYLESHEET}"`) && line.includes('koi-pond')));
+            .filter(line => line !== NOTE && line !== NOTE.replace('Fish Pond Wallpaper', 'Koi Pond Wallpaper') && !(line.startsWith('@import') && line.includes(`/${STYLESHEET}"`) && line.includes('koi-pond')));
         // An import has to come before everything else in a stylesheet.
         const after = (on ? [NOTE, `@import url("${this._sheet.get_uri()}");`, ...others] : others).join('\n');
         if (after === (before ?? ''))
@@ -129,7 +129,7 @@ export class DesktopMenus {
                 file.replace_contents(new TextEncoder().encode(after), null, false, Gio.FileCreateFlags.NONE, null);
             }
         } catch (error) {
-            console.warn(`Koi pond: could not change ${file.get_path()}: ${error.message}`);
+            console.warn(`Fish Pond Wallpaper: could not change ${file.get_path()}: ${error.message}`);
             return false;
         }
         return true;

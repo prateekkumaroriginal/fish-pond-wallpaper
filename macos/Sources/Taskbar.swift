@@ -110,7 +110,7 @@ final class Taskbar: NSObject, NSMenuDelegate {
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = true
-        panel.title = "Koi Pond Taskbar"
+        panel.title = "Fish Pond Wallpaper Taskbar"
 
         let content = NSView()
         content.wantsLayer = true
@@ -136,7 +136,7 @@ final class Taskbar: NSObject, NSMenuDelegate {
         pill.layer?.shadowOffset = CGSize(width: 0, height: -7)
         content.addSubview(pill)
 
-        let fish = TaskButton(id: "fish", name: "Pond", image: Taskbar.fishImage(), iconSize: 20)
+        let fish = TaskButton(id: "fish", name: "Fish Pond Wallpaper", image: Taskbar.fishImage(), iconSize: 20)
         fish.onClick = { [weak self] which in
             guard let self, let fish = self.fish else { return }
             if which == 3 { self.statusMenu.openSettings() } else { self.openPondMenu(from: fish) }
@@ -594,7 +594,7 @@ final class Taskbar: NSObject, NSMenuDelegate {
         if let url = Bundle.main.url(forResource: "bar-pond", withExtension: "svg"), let image = NSImage(contentsOf: url) {
             return image
         }
-        let symbol = NSImage(systemSymbolName: "fish", accessibilityDescription: "Pond")?
+        let symbol = NSImage(systemSymbolName: "fish", accessibilityDescription: "Fish Pond Wallpaper")?
             .withSymbolConfiguration(.init(pointSize: 16, weight: .regular)
                 .applying(.init(paletteColors: [NSColor(srgbRed: 0xdf / 255, green: 0xf9 / 255, blue: 0xed / 255, alpha: 1)])))
         return symbol

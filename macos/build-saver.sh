@@ -1,9 +1,9 @@
 #!/bin/sh
-# Build the Koi Pond screen saver into dist/, from macos/Saver and the wallpaper page.
+# Build the Fish Pond Wallpaper screen saver into dist/, from macos/Saver and the wallpaper page.
 set -eu
 cd "$(dirname "$0")/.."
 
-saver="dist/Koi Pond.saver"
+saver="dist/Fish Pond Wallpaper.saver"
 rm -rf "$saver"
 mkdir -p "$saver/Contents/MacOS" "$saver/Contents/Resources"
 cp macos/Saver/Info.plist "$saver/Contents/"

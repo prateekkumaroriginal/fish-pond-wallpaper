@@ -10,7 +10,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let menu = NSMenu()
     private var settingsWindow: SettingsWindow?
 
-    private let toggle = NSMenuItem(title: "Koi Pond", action: #selector(toggleEnabled), keyEquivalent: "")
+    private let toggle = NSMenuItem(title: "Fish Pond Wallpaper", action: #selector(toggleEnabled), keyEquivalent: "")
     private let taskbar = NSMenuItem(title: "Pond Taskbar Instead of the Dock", action: #selector(toggleTaskbar), keyEquivalent: "")
     private var onClose: (() -> Void)?
     private let reason = NSMenuItem(title: "", action: nil, keyEquivalent: "")
@@ -28,10 +28,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         super.init()
 
         if let button = item.button {
-            let image = NSImage(systemSymbolName: "fish", accessibilityDescription: "Koi Pond")
+            let image = NSImage(systemSymbolName: "fish", accessibilityDescription: "Fish Pond Wallpaper")
             image?.isTemplate = true
             button.image = image
-            button.toolTip = "Koi Pond"
+            button.toolTip = "Fish Pond Wallpaper"
         }
 
         menu.delegate = self
@@ -56,7 +56,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         add(NSMenuItem(title: "Pond Settings…", action: #selector(openSettings), keyEquivalent: ","))
         add(.separator())
-        add(NSMenuItem(title: "Quit Koi Pond", action: #selector(quit), keyEquivalent: "q"))
+        add(NSMenuItem(title: "Quit Fish Pond Wallpaper", action: #selector(quit), keyEquivalent: "q"))
         item.menu = menu
 
         NotificationCenter.default.addObserver(forName: Pond.changed, object: nil, queue: .main) { [weak self] _ in
