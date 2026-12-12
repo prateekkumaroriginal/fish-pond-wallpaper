@@ -20,8 +20,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
         let s = pond.settings
         let rates = [60, 30, 15]
-        let stack = NSStackView(views: [
-            heading("Pond"),
+        let stack = SettingsStack(views: [
+            heading("Pond", symbol: "fish"),
             check("Show the pond", { s.enabled }, { s.enabled = $0 }),
             check("Cover every display", { s.allDisplays }, { s.allDisplays = $0 }),
             check("Open at login", { SMAppService.mainApp.status == .enabled }, { on in
@@ -31,7 +31,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
                     NSAlert(error: error).runModal()
                 }
             }),
-            heading("Light and weather"),
+            heading("Light and weather", symbol: "cloud.sun"),
             row(label("Light"), popup(["One time of day", "Follow my clock", "Timelapse"],
                                       { [.still: 0, .clock: 1, .lapse: 2][s.light] ?? 0 },
                                       { s.light = [.still, .clock, .lapse][$0] })),
@@ -42,7 +42,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             check("Rain", { s.rain }, { s.rain = $0 }),
             check("Sound", { s.sound }, { s.sound = $0 }),
             row(label("Volume"), slider(0...1, { s.volume }, { s.volume = $0 }, { "\(Int(($0 * 100).rounded()))%" })),
-            heading("Power"),
+            heading("Power", symbol: "bolt"),
             row(check("Run on battery", { s.runOnBattery }, { s.runOnBattery = $0 }),
                 popup(rates.map { "\($0) fps" }, { rates.firstIndex(of: s.batteryFps) ?? 1 }, { s.batteryFps = rates[$0] })),
             row(check("Run when plugged in", { s.runPluggedIn }, { s.runPluggedIn = $0 }),
@@ -50,7 +50,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             check("Run in Low Power Mode", { s.runInLowPower }, { s.runInLowPower = $0 }),
             check("Pause while windows hide the pond", { s.pauseWhenCovered }, { s.pauseWhenCovered = $0 }),
             note("While the pond may not run, the normal wallpaper shows. It always pauses while its display is asleep or locked; with the box above ticked, also while a full-screen app or one window covering the whole display hides it."),
-            heading("Taskbar"),
+            heading("Taskbar", symbol: "dock.rectangle"),
             check("Pond taskbar instead of the Dock", { s.taskbar }, { s.taskbar = $0 }),
             row(label("Hide it"), popup(["Under windows", "Always", "Never"],
                                         { ["windows": 0, "always": 1, "never": 2][s.taskbarHide] ?? 0 },
@@ -62,7 +62,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
             })),
             note("While the taskbar is on, the Dock is set to hide and stay hidden; switching the taskbar off or quitting puts it back. Window lists and New Window need Koi Pond allowed under Privacy & Security › Accessibility. A hidden taskbar comes back while the pointer rests on the bottom edge of the screen."),
-            heading("Desktop"),
+            heading("Desktop", symbol: "desktopcomputer"),
             note("Clicking the desktop drops food, but macOS may also slide every window away. To keep them in place, set System Settings › Desktop & Dock › “Click wallpaper to reveal desktop” to “Only in Stage Manager”."),
         ])
         stack.orientation = .vertical
@@ -71,7 +71,28 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.widthAnchor.constraint(equalToConstant: 420).isActive = true
-        window.contentView = stack
+        let backdrop = NSVisualEffectView()
+        backdrop.material = .sidebar
+        backdrop.blendingMode = .behindWindow
+        backdrop.state = .active
+        let scroll = NSScrollView()
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        backdrop.addSubview(scroll)
+        scroll.documentView = stack
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+            stack.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+            scroll.topAnchor.constraint(equalTo: backdrop.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: backdrop.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: backdrop.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: backdrop.trailingAnchor)
+        ])
+        window.contentView = backdrop
+        let available = NSScreen.main?.visibleFrame.height ?? 800
+        window.setContentSize(NSSize(width: 444, height: min(740, available - 80)))
 
         NotificationCenter.default.addObserver(forName: Settings.changed, object: nil, queue: .main) { [weak self] _ in
             self?.controls.forEach { $0() }
@@ -87,10 +108,15 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     // MARK: Building the controls
 
-    private func heading(_ text: String) -> NSView {
+    private func heading(_ text: String, symbol: String) -> NSView {
         let label = NSTextField(labelWithString: text)
-        label.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
-        return label
+        label.font = .systemFont(ofSize: 15, weight: .semibold)
+        let icon = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil) ?? NSImage())
+        icon.contentTintColor = .systemTeal
+        icon.widthAnchor.constraint(equalToConstant: 20).isActive = true
+        let header = row(icon, label)
+        header.edgeInsets = NSEdgeInsets(top: 6, left: 0, bottom: 2, right: 0)
+        return header
     }
 
     private func note(_ text: String) -> NSView {
@@ -130,7 +156,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         return row(slider, readout)
     }
 
-    private func row(_ views: NSView...) -> NSView {
+    private func row(_ views: NSView...) -> NSStackView {
         let row = NSStackView(views: views)
         row.orientation = .horizontal
         row.spacing = 12
@@ -164,4 +190,8 @@ private final class Action: NSObject {
     let body: () -> Void
     init(_ body: @escaping () -> Void) { self.body = body }
     @objc func run() { body() }
+}
+
+private final class SettingsStack: NSStackView {
+    override var isFlipped: Bool { true }
 }

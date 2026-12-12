@@ -246,7 +246,7 @@ const tone = (c,k) => c.map(v => v*k);
 const SKY_NIGHT = {sun:tone([.55,.72,1],.5),amb:tone([.22,.32,.6],.1),low:[.012,.022,.06],up:[.03,.05,.11],cloud:[.06,.08,.14],tint:[.001,.005,.011],canopy:[.004,.008,.006],stars:1,night:1,expo:1.45};
 const SKY_DAWN = {sun:tone([1,.72,.6],1.5),amb:tone([.5,.52,.7],.2),low:[.25,.33,.65],up:[1.05,.75,.75],cloud:[1.25,.8,.8],tint:[.004,.017,.019],canopy:[.015,.025,.014],stars:.1,night:.3,expo:1.2};
 const SKY_MORNING = {sun:tone([1,.86,.66],3),amb:tone([.52,.6,.74],.27),low:[.55,.78,1.15],up:[1.3,1.25,1.3],cloud:[1.7,1.5,1.4],tint:[.005,.022,.018],canopy:[.022,.045,.017],stars:0,night:0,expo:1.04};
-const SKY_DAY = {sun:tone([1,.95,.86],3.6),amb:tone([.5,.64,.78],.3),low:[.75,.95,1.25],up:[1.25,1.4,1.6],cloud:[1.7,1.7,1.7],tint:[.005,.026,.02],canopy:[.025,.05,.018],stars:0,night:0,expo:1};
+const SKY_DAY = {sun:tone([1,.95,.86],3.6),amb:tone([.5,.64,.78],.3),low:[.75,.95,1.25],up:[1.25,1.4,1.6],cloud:[1.7,1.7,1.7],tint:[.002,.033,.033],canopy:[.025,.05,.018],stars:0,night:0,expo:1};
 const SKY_GOLDEN = {sun:tone([1,.64,.32],3),amb:tone([.62,.5,.5],.25),low:[.5,.62,1],up:[1.6,1.05,.7],cloud:[2,1.3,.85],tint:[.01,.022,.013],canopy:[.03,.04,.012],stars:0,night:0,expo:1.05};
 const SKY_DUSK = {sun:tone([.95,.55,.5],.9),amb:tone([.4,.44,.72],.2),low:[.2,.27,.62],up:[.62,.4,.62],cloud:[.9,.5,.5],tint:[.003,.012,.022],canopy:[.012,.018,.014],stars:.08,night:.45,expo:1.25};
 const SKY_BLUE = {sun:tone([.6,.7,1],.5),amb:tone([.25,.34,.64],.13),low:[.03,.05,.14],up:[.07,.1,.24],cloud:[.1,.1,.18],tint:[.002,.007,.016],canopy:[.005,.009,.007],stars:.8,night:.9,expo:1.4};
@@ -705,7 +705,7 @@ function bodyPoints(koi,L) {
   return joints.map((joint,i) => {
     const s=i/N, ahead=joints[Math.max(0,i-1)], behind=joints[Math.min(N,i+1)];
     const tx=ahead.x-behind.x, ty=ahead.y-behind.y, d=Math.hypot(tx,ty) || 1;
-    const envelope=.025-.05*s+.12*s*s;
+    const envelope=.009+.014*s+.10*s*s*s;
     const side=envelope*L*koi.amp*Math.sin(circle*s/1.05-koi.phase);
     return {x:joint.x-ty/d*side,y:joint.y+tx/d*side,nx:-ty/d,ny:tx/d};
   });
@@ -845,7 +845,7 @@ function swim(koi,now,dt) {
   }
   koi.amp+=(amp-koi.amp)*Math.min(1,dt*(fleeing?9:2.6));
   koi.freq+=(freq-koi.freq)*Math.min(1,dt*3.5);
-  const before=Math.floor(koi.phase/circle);
+  const before=Math.floor(koi.phase/circle), previousHalfBeat=Math.floor(koi.phase/Math.PI);
   koi.phase+=circle*koi.freq*dt;
   if (Math.floor(koi.phase/circle)>before && koi.stroke==='beat' && !hovering && --koi.beats<=0) {
     koi.stroke='glide';
@@ -877,6 +877,12 @@ function swim(koi,now,dt) {
   const depthGoal=fleeing ? .85 : target ? (best<L*.9 ? .01 : .12) : close ? .03 : visit ? .16 : hovering ? .3 : .4+.24*Math.sin(time*.06)+.12*sky.wet;
   koi.depth+=(Math.max(.01,Math.min(depthGoal,floor-.14))-koi.depth)*Math.min(1,dt*(fleeing?1.6:target?1:.4));
   koi.sat=Math.max(0,koi.sat-dt*.009);
+  // A shallow tail stroke sheds a pair of opposing waves into the surface solver.
+  if (koi.depth<.23 && koi.amp>.22 && Math.floor(koi.phase/Math.PI)>previousHalfBeat) {
+    const tail=bodyPoints(koi,L)[KOI_JOINTS-2], span=L*.049;
+    const kick=(1-koi.depth/.23)*koi.amp*Math.cos(koi.phase);
+    for (const side of [-1,1]) disturb(tail.x+side*span*tail.nx,tail.y+side*span*tail.ny,span,side*kick*.85,true);
+  }
   if (koi.depth<.05 && koi.speed>L*.15 && now>koi.wake) {
     disturb(koi.x,koi.y,L*.12,-.7*Math.min(1.5,koi.speed/L));
     koi.wake=now+90;
@@ -1161,7 +1167,10 @@ float stones(vec2 m,float cell,float density,float rmin,float rmax,float hs,floa
     vec2 center=c-seed+.2+.6*hash2(c);
     float r=mix(rmin,rmax,hash(c+9.1)),ang=hash(c+5.3)*6.2832,asp=mix(.62,1.,hash(c+2.2));
     vec2 d=g-center;d=vec2(cos(ang)*d.x-sin(ang)*d.y,sin(ang)*d.x+cos(ang)*d.y);d.y/=asp;
-    float q=length(d)/r*(1.+.12*(noise(d*5.+c*3.1)-.5));
+    // Broken facets and rounded corners instead of a bed of identical ellipsoids.
+    vec2 edge=abs(d)/r;
+    float q=mix(length(edge),pow(dot(edge*edge,edge*edge),.25),.65*hash(c+4.1));
+    q*=1.+.29*(noise(d*4.+c*3.1)-.5)+.07*(noise(d*15.+c)-.5);
     if(q<1.){float h=pow(1.-q*q,.6)*r*cell*hs;if(h>best){best=h;info=vec3(hash(c+1.3),hash(c+7.7),q);}}
   }
   return best;
@@ -1224,7 +1233,13 @@ vec3 rockColor(vec3 info,vec2 m){
   c=mix(c,vec3(.17,.16,.14),smoothstep(.8,.84,x));
   c=mix(c,vec3(.12,.062,.035),smoothstep(.92,.95,x));
   c*=.75+.5*info.y;
-  return c*(.72+.56*fbm(m*70.+info.y*20.))*(1.-.35*info.z*info.z);
+  float grit=fbm(m*84.+info.y*20.);
+  float grain=fbm(m*19.+info.x*11.);
+  vec2 axis=vec2(cos(info.y*6.28),sin(info.y*6.28));
+  float seam=abs(fract(dot(m,axis)*14.+.62*grain+.16*grit)-.5);
+  c*=.36+.62*grain+.65*grit;
+  c+=vec3(.091,.078,.059)*(1.-smoothstep(.0,.058,seam))*smoothstep(.56,.83,info.y);
+  return c*(1.-.53*info.z*info.z);
 }
 void main(){
   vec2 p=gl_FragCoord.xy/u_res*u_size,m=p/u_ppm;
@@ -1248,7 +1263,8 @@ void main(){
   if(hash(li+41.)<.22*(1.-sh)){vec2 c=li+.25+.5*hash2(li+5.);vec2 d=lg-c;float an=hash(li+8.)*6.2832;
     d=vec2(cos(an)*d.x-sin(an)*d.y,sin(an)*d.x+cos(an)*d.y);float w=.11*(1.-pow(abs(d.x)/.3,2.));
     if(abs(d.x)<.3&&abs(d.y)<w)alb=mix(alb,vec3(.11,.06,.025)*(.7+.6*noise(d*40.)),.85);}
-  alb*=mix(.6,1.,sh);
+  alb*=mix(.68,.87,sh)*mix(.54,1.24,smoothstep(.23,.75,fbm(m*3.7)));
+  alb*=vec3(1.19,1.0,.86);
   float depth=baseDepth(p)-h;
   /* Out of the water the same stones are dry and pale, with lichen on their tops, moss between them
      and the season's fallen leaves lying about. */
@@ -1417,7 +1433,7 @@ void main(){
 const fragFish = mask => `#version 300 es
 precision highp float;
 ${mask ? '#define MASK' : ''}
-uniform sampler2D u_koi;uniform vec4 u_mouth,u_dyeW,u_dyeR,u_dyeK;uniform float u_kind;
+uniform float u_phase;uniform sampler2D u_koi;uniform vec4 u_mouth,u_dyeW,u_dyeR,u_dyeK;uniform float u_kind;
 in vec2 v_uv;in float v_depth;
 #ifdef MASK
 out vec4 o;
@@ -1451,7 +1467,13 @@ void main(){
     vec3 back=mix(vec3(.1,.11,.075),vec3(.3,.29,.2),smoothstep(.35,1.,y/max(w,.01)));
     c=vec4(back*a*(x<.2?.75:1.),a*(x<.2?.6:1.));
   }else{
-    c=texture(u_koi,v_uv);
+    // Sweep the tips of the two pectorals, leaving their roots attached.
+    vec2 uv=v_uv;
+    float fin=smoothstep(.18,.43,abs(uv.y-.5))*smoothstep(.55,.68,uv.x)*(1.-smoothstep(.81,.88,uv.x));
+    float stroke=sin(u_phase*1.35+sign(uv.y-.5)*.42);
+    uv.x+=.046*fin*stroke;
+    uv.y+=.13*fin*(uv.y-.5)*(1.-stroke);
+    c=texture(u_koi,uv);
     /* One photographed skin, several fish: its white, red and black areas can each be dyed. */
     vec3 b=c.rgb/max(c.a,.001);
     float lum=dot(b,vec3(.3,.59,.11));
@@ -1461,8 +1483,24 @@ void main(){
     b=mix(b,b*u_dyeW.rgb,white*u_dyeW.a);
     b=mix(b,u_dyeR.rgb*(.5+.62*b.r),red*u_dyeR.a);
     b=mix(b,u_dyeK.rgb*(.82+.4*lum),black*u_dyeK.a);
-    float edge=abs(v_uv.y-.5)*2.;
-    c=vec4(b*c.a*(1.-.22*edge*edge),c.a);
+    // Keep the eyes and gill detail when recolouring the markings.
+    b=mix(b,c.rgb/max(c.a,.001),smoothstep(.84,.9,uv.x)*black);
+    float edge=abs(uv.y-.5)*2.;
+    float tail=1.-smoothstep(.14,.25,uv.x);
+    c.a*=1.-.42*fin-.28*tail;
+#ifndef MASK
+    // The UV derivatives give the flank direction even along a bent spine.
+    vec2 flank=normalize(vec2(dFdx(v_uv.y),dFdy(v_uv.y)));
+    float side=clamp((uv.y-.5)*5.1,-1.,1.);
+    float body=smoothstep(.19,.37,uv.x)*(1.-smoothstep(.83,.97,uv.x))*(1.-fin);
+    vec3 normal=normalize(vec3(flank*side,sqrt(max(.04,1.-side*side))));
+    vec3 light=normalize(vec3(-.375,-.465,1.));
+    float facing=max(0.,dot(normal,light));
+    b*=mix(1.,.55+.49*facing,body);
+    float glint=pow(max(0.,dot(normal,normalize(light+vec3(0,0,1)))),32.);
+    b+=body*glint*vec3(.082,.091,.097);
+#endif
+    c=vec4(b*c.a*(1.-.19*edge*edge),c.a);
     /* A koi feeding at the surface pushes its mouth up into a round "O": pale lips around a dark throat at the
        snout tip. u_mouth: snout position along the skin, how open (0-1), body length in pixels. */
     float r=.032*u_mouth.z*u_mouth.y;
@@ -1483,6 +1521,7 @@ void main(){
 }`;
 
 const FRAG_POND = GLSL_COMMON+GLSL_SHADE+`
+uniform sampler2D u_ferns;
 uniform sampler2D u_surface,u_floor,u_floorLight,u_caustics,u_fish,u_fishDepth;
 uniform vec2 u_res;
 uniform vec3 u_sunCol,u_amb,u_low,u_up,u_cloudCol,u_canopyCol,u_tint;
@@ -1503,7 +1542,7 @@ out vec4 o;
 #define SUNLIGHT u_sunCol
 #define SKYLIGHT u_amb
 #define TINT u_tint
-const vec3 SIGMA=vec3(1.5,.46,.86);
+const vec3 SIGMA=vec3(1.42,.63,.79);
 const vec3 LAMP=vec3(1.,.5,.16);
 float canopy(vec2 q){
   vec2 s=q/u_size;
@@ -1631,12 +1670,22 @@ vec3 addFish(vec3 col,vec2 p,vec2 dir,vec3 Lw){
   vec4 m=texture(u_fishDepth,(p+dir*depth)/u_size);
   if(m.a>.02)depth=m.r/m.a*1.5;
   vec2 kp=p+dir*depth;
-  vec4 f=textureLod(u_fish,kp/u_size,depth*1.4);
+  vec4 f=textureLod(u_fish,kp/u_size,depth*1.25);
   if(f.a<=.003)return col;
   m=texture(u_fishDepth,kp/u_size);
   if(m.a>.02)depth=m.r/m.a*1.5;
-  vec3 alb=pow(f.rgb/f.a,vec3(2.2))*.75;
-  vec3 lit=alb*(SKYLIGHT+SUNLIGHT*.85*mix(1.,causticAt(kp,6.),.6)+lampLight(kp,depth)*1.5);
+  // Estimate focusing at the fish from the curvature where its sun ray enters.
+  // Sampling the bottom light here would put the fish in its own shadow.
+  vec2 entry=kp+Lw.xy/Lw.z*depth*u_ppm;
+  vec2 dx=vec2(.012*u_ppm,0.);
+  vec2 left=texture(u_surface,surfUV(entry-dx)).xy;
+  vec2 right=texture(u_surface,surfUV(entry+dx)).xy;
+  vec2 up=texture(u_surface,surfUV(entry-dx.yx)).xy;
+  vec2 down=texture(u_surface,surfUV(entry+dx.yx)).xy;
+  float focus=clamp(1./max(.38,1.+depth*11.*(right.x-left.x+down.y-up.y)),.48,2.4);
+  float sun=leafShade(entry)*(1.-.89*padsCover(entry))*mix(1.,focus,u_skyFx.w*.77);
+  vec3 alb=pow(f.rgb/f.a,vec3(2.2))*.49;
+  vec3 lit=alb*(SKYLIGHT*1.4+SUNLIGHT*.80*sun+lampLight(kp,depth)*1.5);
   lit=lit*exp(-SIGMA*depth*(1.+1./Lw.z))+TINT*(1.-exp(-1.5*depth));
   return mix(col,lit,f.a);
 }
@@ -1687,10 +1736,29 @@ void main(){
     d=max(fl.a,0.);
     vec3 floorColor=fl.rgb*(SKYLIGHT*li.g+SUNLIGHT*li.r*causticAt(fp,.8+d*2.2)+lampLight(fp,d)*(.35+.65*li.g));
     col=floorColor*exp(-SIGMA*d*(1.+1./Lw.z))+TINT*(1.-exp(-1.5*d))*(.55+.45*direct);
+    // Deep water filters the red end of the spectrum first.
+    col*=mix(vec3(1.),vec3(.62,1.06,1.),smoothstep(.3,1.22,d)*.82);
     col=addFish(col,p,dir,Lw);
+    // Fine wind ripples break up reflections without disturbing the deeper rays.
+    vec2 wave=p/u_ppm;
+    vec2 cap=sin(vec2(dot(wave,vec2(132.,59.)),dot(wave,vec2(-71.,163.)))-
+                 u_time*vec2(3.1,2.4)+s.z*.75);
+    N=normalize(N+vec3(cap*(.002+min(length(s.xy)*.11,.009)),0.));
     vec3 R=reflect(V,N);
-    float F=.02+.98*pow(1.-N.z,5.);
-    col=col*(1.-F)+sky(R,p)*F;
+    float F=.0204+.9796*pow(1.-N.z,5.);
+    col=col*(1.-F)+sky(R,p)*F*vec3(.65,.87,.93);
+    // Suspended particles at two depths drift through the shafts of sunlight.
+    for(int i=0;i<2;i++){
+      float z=.12+.28*float(i);
+      vec2 g=(p+dir*z)/u_ppm*7.-vec2(.045,.018)*u_time*(1.+z);
+      vec2 cell=floor(g);
+      float mote=hash(cell+z);
+      if(mote>.81 && d>z){
+        vec2 off=fract(g)-.5-(hash2(cell+13.)-.5)*.72;
+        off+=.055*sin(u_time*.41+cell.yx);
+        col+=vec3(.085,.086,.063)*exp(-dot(off,off)*1650.)*(mote-.81)*direct*SUNLIGHT;
+      }
+    }
     col+=SUNLIGHT*pow(max(dot(R,Ls),0.),2200.)*1400.*F*direct;
     /* Under a flat grey sky nothing focuses on the bed, so the rain rings show as a sheen on their flanks instead. */
     if(u_fx.w>.01)col=max(col+u_up*u_fx.w*.05*clamp(dot(N.xy,vec2(-.6,-.8))*4.,-1.,1.),0.);
@@ -1717,7 +1785,13 @@ void main(){
     if(dot(delta,delta)>reach*reach)continue;
     float cover=padCover(p,i);
     openWater*=1.-cover;
-    if(cover<1.)col*=1.-.48*padCover(p+Ls.xy*.008*u_ppm,i);
+    if(cover<1.){
+      col*=1.-.48*padCover(p+Ls.xy*.008*u_ppm,i);
+      // A meniscus catches the sky along the wet rim.
+      float rim=length(delta)-u_pads[i].z*padEdge(atan(delta.y,delta.x)-u_pads[i].w,float(i));
+      if(rim>0. && rim<.008*u_ppm)
+        col+=u_up*.073*exp(-rim*650./u_ppm)*max(0.,.5+dot(normalize(delta),Ls.xy));
+    }
     if(cover>0.)col=mix(col,padColor(p,i),cover);
   }
   /* The projected footprint shades the pad or water beneath the tethered flower. */
@@ -1930,6 +2004,24 @@ void main(){
     float halo=exp(-dot(tail,tail)/(.00013+.00008*flash));
     col+=emission*flash*(.24*halo+core*(2.2+flash*3.));
   }
+  // Opposite banks catch different gusts. The rippled reflection sits
+  // farther out than the frond, with a softer shadow in between.
+  bool farBank=p.x>u_size.x*.5;
+  vec2 bank=farBank?u_size-p:p;
+  float span=min(u_size.x*.265,u_size.y*.42)*(farBank?.76:1.);
+  vec2 uv=bank/(span*vec2(1.,.75));
+  if(max(uv.x,uv.y)<1.4){
+    float t=u_time+(farBank?4.1:0.);
+    uv+=vec2(.009*sin(1.3*t+uv.y*4.),.015*sin(.92*t+uv.x*3.)+.004*sin(2.3*t))*length(uv);
+    float lod=max(0.,log2(1024.*u_size.x/(span*u_res.x)));
+    vec2 reflection=uv*.81+(farBank?-1.:1.)*N.xy*.82;
+    float reflected=textureLod(u_ferns,reflection,lod+1.25).a;
+    col*=1.-.36*reflected*water*openWater;
+    col*=1.-.29*textureLod(u_ferns,uv*.91,lod+3.).a;
+    vec4 fern=textureLod(u_ferns,uv,lod);
+    vec3 leaf=pow(fern.rgb/max(.001,fern.a),vec3(2.2));
+    col=mix(col,leaf*(SKYLIGHT+SUNLIGHT*(farBank?.19:.26)),fern.a);
+  }
   vec2 vq=(p/u_size-.5)*vec2(1.,.92);
   col*=1.1*u_fx.z*(1.-.3*smoothstep(.36,.86,length(vq)));
   col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);
@@ -2041,12 +2133,72 @@ function rendererName() {
   const device=(inner ? parts[1] || parts[0] : parts[0]).replace(/\((R|TM)\)/gi,'').replace(/\(0x[0-9a-f]+\)/gi,'').replace(/\b(vs|ps)_\d_\d\b/g,'').replace(/\s+/g,' ').replace(/ \)/g,')').trim();
   return SOFTWARE.test(pondGL.renderer) ? `${device} (software)` : device;
 }
+/* A small, deterministic stand of ferns. Cache the folded, backlit leaflets once,
+   then sample the same silhouettes for the foreground and their broken reflections. */
+function fernTexture(gl) {
+  const canvas=document.createElement('canvas');
+  canvas.width=1024; canvas.height=768;
+  const g=canvas.getContext('2d');
+  let seed=47;
+  const random=() => (seed=seed*16807%2147483647)/2147483647;
+  function frond(x,y,angle,length,curve,light) {
+    g.save(); g.translate(x,y); g.rotate(angle); g.scale(length,length);
+    const arc=t=>curve*t*t;
+    g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(.5,0,1,curve);
+    g.lineWidth=.005; g.strokeStyle='#697133'; g.stroke();
+    for(let i=0;i<25;i++) for(const side of [-1,1]) {
+      const t=(i+.4*random())/25;
+      const span=(.025+.16*Math.pow(1-t,.62))*(.74+.36*random());
+      g.save(); g.translate(t,arc(t));
+      g.rotate(Math.atan(2*curve*t)+side*(1.31-.71*t+random()*.24));
+      g.scale(span,span*side);
+      const l=light*(.75+.46*random())*(.66+.53*t);
+      const hue=75+random()*29;
+      for(const face of [-1,1]) {
+        g.beginPath(); g.moveTo(0,0);
+        for(let k=1;k<=24;k++) {
+          const s=k/24;
+          const w=.16*Math.pow(Math.sin(Math.PI*Math.pow(s,.74)),.84)*(k%2?.78:1);
+          g.lineTo(s,face*w-.19*s*s);
+        }
+        g.quadraticCurveTo(.52,0,0,0);
+        const tint=g.createLinearGradient(0,0,1,0);
+        const value=l*(face===side?1.2:.78);
+        tint.addColorStop(0,`hsl(${hue},58%,${value*.49}%)`);
+        tint.addColorStop(.58,`hsl(${hue},55%,${value}%)`);
+        tint.addColorStop(1,`hsl(${hue-13},64%,${value*1.37}%)`);
+        g.fillStyle=tint; g.fill();
+      }
+      g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(.52,0,1,-.19);
+      g.strokeStyle='rgba(205,213,112,.39)'; g.lineWidth=.014; g.stroke();
+      g.restore();
+    }
+    g.restore();
+  }
+  frond(-80,180,.78,510,.22,22);
+  frond(200,-50,.44,670,-.16,25);
+  frond(-40,95,.32,650,.22,30);
+  frond(40,-80,1.03,570,.21,36);
+  frond(290,-85,.27,610,-.12,41);
+  frond(-20,-45,.71,485,-.23,44);
+  const texture=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return texture;
+}
+
 function pondStart() {
   pondGL.canvas=$('#water');
   pondGL.started=performance.now();
   const gl=pondContext(pondGL.canvas);
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('WebGL 2 float rendering unavailable');
   pondGL.gl=gl;
+  pondGL.ferns=fernTexture(gl);
   pondGL.parallel=gl.getExtension('KHR_parallel_shader_compile');
   pondGL.building={
     sim:pondLaunch(gl,VERT_SCREEN,FRAG_SIM), surface:pondLaunch(gl,VERT_SCREEN,FRAG_SURFACE),
@@ -2101,12 +2253,13 @@ function pondResize() {
   const mw=Math.ceil((pondGL.domain[2]-pondGL.domain[0])/2), mh=Math.ceil((pondGL.domain[3]-pondGL.domain[1])/2);
   const state=() => pondTarget(gl,[pondTexture(gl,gw,gh,gl.RGBA32F,gl.RGBA,gl.FLOAT,{filter:gl.NEAREST})],gw,gh);
   const bytes=(w,h,mipmap) => pondTexture(gl,w,h,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,{mipmap});
+  const fw=Math.round(width*render), fh=Math.round(height*render);
   pondGL.targets={
     a:state(), b:state(),
     surface:pondTarget(gl,[pondTexture(gl,sw,sh,gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT)],sw,sh),
     floor:pondTarget(gl,[pondTexture(gl,cssW,cssH,gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT),pondTexture(gl,cssW,cssH,gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT)],cssW,cssH),
     caustics:pondTarget(gl,[pondTexture(gl,cssW,cssH,gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT,{mipmap:true})],cssW,cssH),
-    fish:pondTarget(gl,[bytes(cssW,cssH,true),bytes(cssW,cssH,false)],cssW,cssH),
+    fish:pondTarget(gl,[bytes(fw,fh,true),bytes(fw,fh,false)],fw,fh),
     mask:pondTarget(gl,[bytes(mw,mh,true)],mw,mh),
   };
   for (const id of ['a','b']) { gl.bindFramebuffer(gl.FRAMEBUFFER,pondGL.targets[id].framebuffer); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); }
@@ -2350,7 +2503,7 @@ function renderPond(now,dt) {
       const texture=skin(koi.image);
       if (!texture) return;
       pondBind(gl,0,texture);
-      pondUniforms(gl,program,{...base,u_kind:0,u_mouth:[noseU(koi.image),koi.mouth,fishLength(koi),0],u_dyeW:koi.dye.w,u_dyeR:koi.dye.r,u_dyeK:koi.dye.k});
+      pondUniforms(gl,program,{...base,u_kind:0,u_phase:koi.phase,u_mouth:[noseU(koi.image),koi.mouth,fishLength(koi),0],u_dyeW:koi.dye.w,u_dyeR:koi.dye.r,u_dyeK:koi.dye.k});
       gl.drawArrays(gl.TRIANGLE_STRIP,n*FISH_STRIP,FISH_STRIP);
     });
     if (fry.length) { pondUniforms(gl,program,{...base,u_kind:1}); gl.drawArrays(gl.TRIANGLES,school.length*FISH_STRIP,fry.length*18); }
@@ -2425,7 +2578,8 @@ function renderPond(now,dt) {
   pondBind(gl,0,T.surface.textures[0]); pondBind(gl,1,T.floor.textures[0]); pondBind(gl,2,T.floor.textures[1]);
   pondBind(gl,3,T.caustics.textures[0]); pondBind(gl,4,T.fish.textures[0]); pondBind(gl,5,T.fish.textures[1]);
   pondBind(gl,6,atlas.height.textures[0]);pondBind(gl,7,atlas.color.textures[0]);
-  pondUniforms(gl,P.pond,{u_lilyColor:{unit:7},u_lilyShadow:{unit:6},u_flyShow:pond.flies[0]?.show ?? 0,...shared,...things,u_surface:{unit:0},u_floor:{unit:1},u_floorLight:{unit:2},u_caustics:{unit:3},u_fish:{unit:4},u_fishDepth:{unit:5},
+  pondBind(gl,8,pondGL.ferns);
+  pondUniforms(gl,P.pond,{u_ferns:{unit:8},u_lilyColor:{unit:7},u_lilyShadow:{unit:6},u_flyShow:pond.flies[0]?.show ?? 0,...shared,...things,u_surface:{unit:0},u_floor:{unit:1},u_floorLight:{unit:2},u_caustics:{unit:3},u_fish:{unit:4},u_fishDepth:{unit:5},
     u_res:[pondGL.canvas.width,pondGL.canvas.height],
     u_sunCol:atm.sun,u_amb:atm.amb,u_low:atm.low,u_up:atm.up,u_cloudCol:atm.cloud,u_canopyCol:atm.canopy,u_tint:atm.tint,
     u_skyFx:[atm.cover,atm.stars,atm.stars,atm.crisp],u_fx:[VARIANT.season,atm.night,atm.expo,sky.wet],

@@ -197,6 +197,11 @@ in the app's user defaults. Set `KOI_POND_DEBUG=1` to log each pond's state ever
 
 ## Updating the pond
 
+The wallpaper and screen saver both use the checked-in page. This branch adds fish lighting,
+fin motion, tail wakes, stone textures and overhanging ferns directly to that page. Normal builds
+keep these changes. Regenerating the page from the external notes repo replaces them, so merge
+these renderer changes back in when updating from upstream.
+
 `pond.html` is built from the pond's sources in the `fable-pond` folder of the
 [notes repo](https://github.com/prateekkumaroriginal/notes). The build takes the pond's own parts
 (simulation, shaders, rendering, sound, pointer handling, frame loop, windows) and adds

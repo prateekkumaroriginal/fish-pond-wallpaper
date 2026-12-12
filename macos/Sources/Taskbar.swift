@@ -30,6 +30,7 @@ final class Taskbar: NSObject, NSMenuDelegate {
     private let statusMenu: StatusMenu
     private var panel: BarPanel?
     private let pill = NSView()
+    private let glass = NSVisualEffectView()
     private var buttons: [TaskButton] = []
     private var entries: [String: Entry] = [:]
     private var fish: TaskButton?
@@ -115,6 +116,15 @@ final class Taskbar: NSObject, NSMenuDelegate {
         content.wantsLayer = true
         panel.contentView = content
 
+        // Keep the blur clipped to the capsule without clipping its cast shadow.
+        glass.material = .hudWindow
+        glass.blendingMode = .behindWindow
+        glass.state = .active
+        glass.wantsLayer = true
+        glass.layer?.cornerRadius = 28
+        glass.layer?.masksToBounds = true
+        content.addSubview(glass)
+
         pill.wantsLayer = true
         pill.layer?.backgroundColor = Ink.bar
         pill.layer?.borderColor = Ink.barEdge
@@ -164,6 +174,7 @@ final class Taskbar: NSObject, NSMenuDelegate {
         buttons.removeAll()
         fish?.removeFromSuperview()
         fish = nil
+        glass.removeFromSuperview()
         pill.removeFromSuperview()
         panel?.orderOut(nil)
         panel = nil
@@ -260,6 +271,7 @@ final class Taskbar: NSObject, NSMenuDelegate {
         panel.setFrame(frame, display: true, animate: false)
         panel.alphaValue = shown ? 1 : 0
         pill.frame = NSRect(x: m, y: m, width: size.width, height: size.height)
+        glass.frame = pill.frame
         layoutButtons(animated: animated, except: draggingButton)
     }
 

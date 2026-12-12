@@ -8,11 +8,11 @@ enum Ink {
     static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor {
         CGColor(srgbRed: r / 255, green: g / 255, blue: b / 255, alpha: a)
     }
-    static let bar = rgb(10, 51, 44, 0.9)
-    static let barEdge = rgb(164, 232, 203, 0.64)
+    static let bar = rgb(6, 41, 37, 0.53)
+    static let barEdge = rgb(205, 246, 232, 0.40)
     static let barShadow = rgb(3, 27, 26, 0.64)
-    static let face = rgb(37, 90, 75, 0.85)
-    static let faceLit = rgb(0x41, 0x78, 0x5e)
+    static let face = rgb(28, 70, 61, 0.39)
+    static let faceLit = rgb(67, 124, 104, 0.74)
     static let faceEdge = rgb(178, 237, 212, 0.18)
     static let mint = rgb(0xa1, 0xed, 0xca)
     static let text = NSColor(srgbRed: 0xec / 255, green: 1, blue: 0xf7 / 255, alpha: 1)
@@ -65,6 +65,15 @@ final class TaskButton: NSView {
         face.masksToBounds = true
         body.addSublayer(face)
 
+        let sheen = CAGradientLayer()
+        sheen.frame = bounds
+        sheen.colors = [Ink.rgb(3, 25, 25, 0.25), Ink.rgb(220, 255, 250, 0),
+                        Ink.rgb(220, 255, 250, 0.08), Ink.rgb(255, 255, 255, 0.26)]
+        sheen.locations = [0, 0.48, 0.87, 1]
+        sheen.startPoint = CGPoint(x: 0.5, y: 0)
+        sheen.endPoint = CGPoint(x: 0.5, y: 1)
+        face.addSublayer(sheen)
+
         glow.frame = CGRect(x: 0, y: 0, width: bounds.width, height: 28)
         glow.colors = [Ink.rgb(161, 237, 202, 0.6), Ink.rgb(161, 237, 202, 0)]
         glow.startPoint = CGPoint(x: 0.5, y: 0)
@@ -73,6 +82,10 @@ final class TaskButton: NSView {
         face.addSublayer(glow)
 
         icon.frame = CGRect(x: (bounds.width - iconSize) / 2, y: (bounds.height - iconSize) / 2, width: iconSize, height: iconSize)
+        icon.shadowColor = Ink.rgb(0, 14, 14)
+        icon.shadowOpacity = 0.48
+        icon.shadowRadius = 1.5
+        icon.shadowOffset = CGSize(width: 0, height: -1)
         icon.contentsGravity = .resizeAspect
         body.addSublayer(icon)
         setImage(image)
