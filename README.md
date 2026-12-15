@@ -159,7 +159,7 @@ and below the Finder's desktop icons.
   **New Window**, **Hide**, pin or unpin, and **Quit**. Drag an app sideways to move it. An open app
   has a dot under it, drawn out into a line, with light from the foot of its button, for the app in
   front. Where a window reaches into its place it slides away; rest the pointer on the bottom edge
-  of the screen to bring it back. Control and 1 to 9 open the pinned apps, and the app's icon hops
+  of the screen to bring it back; it also comes up while the ⌘Tab switcher is showing. Control and 1 to 9 open the pinned apps, and the app's icon hops
   on the bar, or leaps out of the foot of the screen while the bar is hidden.
 - While the taskbar is on, the Dock moves to the left edge, hides, and waits and slides so slowly
   that it stays away; a delay alone isn't enough, since a firm push against the edge skips it. Switching the taskbar off, from the menu or the settings, or quitting the app puts the

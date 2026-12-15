@@ -531,8 +531,26 @@ final class Taskbar: NSObject, NSMenuDelegate {
         case "never": covered = false
         default: covered = windowIn(place, screen: screen, panel: panel)
         }
-        let show = !covered || revealed || menuOpen || draggingButton != nil
+        let switching = settings.taskbarWithSwitcher && switcherShowing(screen: screen)
+        let show = !covered || revealed || menuOpen || draggingButton != nil || switching
         if show != shown { slide(show) }
+    }
+
+    /// Whether the ⌘Tab switcher is up. macOS doesn't say, but while it is, the Dock lays an invisible
+    /// window over the whole display and Command is held. The Dock's window alone also means the
+    /// desktop is revealed or Mission Control is open; with Command up it is the switcher closing.
+    private func switcherShowing(screen: NSScreen) -> Bool {
+        guard NSEvent.modifierFlags.contains(.command) else { return false }
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else {
+            return false
+        }
+        return list.contains { info in
+            guard info[kCGWindowOwnerName as String] as? String == "Dock",
+                  (info[kCGWindowLayer as String] as? Int) == Int(CGWindowLevelForKey(.dockWindow)),
+                  let bounds = info[kCGWindowBounds as String] as? NSDictionary,
+                  let rect = CGRect(dictionaryRepresentation: bounds) else { return false }
+            return rect.size == screen.frame.size
+        }
     }
 
     private func windowIn(_ place: NSRect, screen: NSScreen, panel: NSPanel) -> Bool {

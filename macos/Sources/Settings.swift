@@ -22,6 +22,7 @@ enum Key {
     static let taskbarHide = "taskbar-hide"
     static let taskbarReorder = "taskbar-reorder"
     static let taskbarLeap = "taskbar-leap"
+    static let taskbarWithSwitcher = "taskbar-with-switcher"
     static let pinned = "taskbar-pinned"
     static let runningOrder = "taskbar-running-order"
 }
@@ -52,6 +53,7 @@ final class Settings {
             Key.taskbarHide: "windows",
             Key.taskbarReorder: true,
             Key.taskbarLeap: true,
+            Key.taskbarWithSwitcher: true,
         ])
     }
 
@@ -85,6 +87,10 @@ final class Settings {
     }
     var taskbarReorder: Bool { get { bool(Key.taskbarReorder) } set { set(newValue, Key.taskbarReorder) } }
     var taskbarLeap: Bool { get { bool(Key.taskbarLeap) } set { set(newValue, Key.taskbarLeap) } }
+    var taskbarWithSwitcher: Bool {
+        get { bool(Key.taskbarWithSwitcher) }
+        set { set(newValue, Key.taskbarWithSwitcher) }
+    }
     /// The pinned apps' bundle identifiers, in order; nil until the taskbar first starts.
     var pinned: [String]? {
         get { defaults.stringArray(forKey: Key.pinned) }

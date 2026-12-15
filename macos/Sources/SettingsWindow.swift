@@ -56,6 +56,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
                                         { ["windows": 0, "always": 1, "never": 2][s.taskbarHide] ?? 0 },
                                         { s.taskbarHide = ["windows", "always", "never"][$0] })),
             check("Drag apps to reorder them", { s.taskbarReorder }, { s.taskbarReorder = $0 }),
+            check("Show it while switching apps (⌘Tab)", { s.taskbarWithSwitcher }, { s.taskbarWithSwitcher = $0 }),
             check("Launch leap: Control+1…9 open the pinned apps", { s.taskbarLeap }, { s.taskbarLeap = $0 }),
             row(check("Window lists in the app menus", { Windows.allowed }, { _ in
                 Windows.askOnce()
