@@ -5,6 +5,7 @@ import Foundation
 
 enum Key {
     static let enabled = "enabled"
+    static let scene = "scene"
     static let followClock = "follow-clock"
     static let timelapse = "timelapse"
     static let hour = "hour"
@@ -36,6 +37,7 @@ final class Settings {
     private init() {
         defaults.register(defaults: [
             Key.enabled: true,
+            Key.scene: "orbit",
             Key.followClock: false,
             Key.timelapse: false,
             Key.hour: 10.4,
@@ -58,6 +60,12 @@ final class Settings {
     }
 
     var enabled: Bool { get { bool(Key.enabled) } set { set(newValue, Key.enabled) } }
+    /// Which wallpaper shows: "orbit" (the Void Strike title screen) or "pond" (the koi pond).
+    var scene: String {
+        get { defaults.string(forKey: Key.scene) == "pond" ? "pond" : "orbit" }
+        set { set(newValue, Key.scene) }
+    }
+    var isOrbit: Bool { scene == "orbit" }
     var followClock: Bool { get { bool(Key.followClock) } set { set(newValue, Key.followClock) } }
     var timelapse: Bool { get { bool(Key.timelapse) } set { set(newValue, Key.timelapse) } }
     var hour: Double {

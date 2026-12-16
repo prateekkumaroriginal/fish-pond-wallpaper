@@ -16,6 +16,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let reason = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let appetite = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let feed = NSMenuItem(title: "Feed Koi", action: #selector(feedKoi), keyEquivalent: "")
+    private let orbitScene = NSMenuItem(title: "Void Strike Orbit", action: #selector(showOrbit), keyEquivalent: "")
+    private let pondScene = NSMenuItem(title: "Koi Pond", action: #selector(showPond), keyEquivalent: "")
+    private let comet = NSMenuItem(title: "Send a Comet", action: #selector(sendComet), keyEquivalent: "")
     private let clock = NSMenuItem(title: "Follow My Clock", action: #selector(followClock), keyEquivalent: "")
     private let lapse = NSMenuItem(title: "Timelapse", action: #selector(timelapse), keyEquivalent: "")
     private let rain = NSMenuItem(title: "Rain", action: #selector(toggleRain), keyEquivalent: "")
@@ -50,7 +53,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         volumeSlider.onChange = { [weak pond] value in pond?.settings.volume = value }
         volumeSlider.format = { "\(Int(($0 * 100).rounded()))%" }
 
-        for entry in [toggle, reason, .separator(), appetite, feed, .separator(),
+        for entry in [toggle, reason, .separator(), orbitScene, pondScene, .separator(), appetite, feed, comet, .separator(),
                       hourSlider.item, clock, lapse, .separator(), rain, sound, volumeSlider.item, .separator(), taskbar] {
             add(entry)
         }
@@ -94,8 +97,16 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         reason.title = why ?? ""
         reason.isHidden = why == nil
         let live = pond.running
-        appetite.isHidden = !live
+        let orbit = settings.isOrbit
+        orbitScene.state = orbit ? .on : .off
+        pondScene.state = orbit ? .off : .on
+        appetite.isHidden = !live || orbit
+        feed.isHidden = orbit
         feed.isEnabled = live
+        comet.isHidden = !orbit
+        comet.isEnabled = live
+        // The orbit has no weather and makes no sound.
+        for entry in [rain, sound, volumeSlider.item] { entry.isHidden = orbit }
         clock.state = settings.light == .clock ? .on : .off
         lapse.state = settings.light == .lapse ? .on : .off
         rain.state = settings.rain ? .on : .off
@@ -125,6 +136,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         onClose = nil
     }
     @objc private func feedKoi() { pond.feed() }
+    @objc private func showOrbit() { pond.settings.scene = "orbit" }
+    @objc private func showPond() { pond.settings.scene = "pond" }
+    @objc private func sendComet() { pond.comet() }
     @objc private func followClock() { pond.settings.light = pond.settings.light == .clock ? .still : .clock }
     @objc private func timelapse() { pond.settings.light = pond.settings.light == .lapse ? .still : .lapse }
     @objc private func toggleRain() { pond.settings.rain.toggle() }

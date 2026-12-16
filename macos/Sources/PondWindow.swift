@@ -122,6 +122,10 @@ final class PondWindow: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         run("pondAction('feed')")
     }
 
+    func comet() {
+        run("pondAction('comet')")
+    }
+
     /// The state the page should be in: paused or not, the frame-rate cap, the volume, and the sky,
     /// rain and sound. Sent again only when something changed, since pondSettings reopens the page's state.
     func apply(pause: Bool, fps: Int, settings: Settings, force: Bool = false) {

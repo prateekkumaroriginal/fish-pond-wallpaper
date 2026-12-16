@@ -42,7 +42,10 @@ final class KoiPondSaverView: ScreenSaverView, WKNavigationDelegate {
         // The page draws its own frames; the saver's own animation timer only has to stay out of the way.
         animationTimeInterval = 1
 
-        guard let page = Bundle(for: KoiPondSaverView.self).url(forResource: "pond", withExtension: "html") else {
+        // The saver shows the Void Strike orbit, as the wallpaper does unless it is switched to the pond.
+        let bundle = Bundle(for: KoiPondSaverView.self)
+        guard let page = bundle.url(forResource: "orbit", withExtension: "html")
+                ?? bundle.url(forResource: "pond", withExtension: "html") else {
             note("no pond.html"); return
         }
         pageURL = page

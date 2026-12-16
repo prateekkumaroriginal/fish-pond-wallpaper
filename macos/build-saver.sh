@@ -7,7 +7,7 @@ saver="dist/Fish Pond Wallpaper.saver"
 rm -rf "$saver"
 mkdir -p "$saver/Contents/MacOS" "$saver/Contents/Resources"
 cp macos/Saver/Info.plist "$saver/Contents/"
-cp extension/renderer/pond.html "$saver/Contents/Resources/"
+cp extension/renderer/pond.html macos/orbit.html "$saver/Contents/Resources/"
 
 arch="${ARCHS:-arm64 x86_64}"
 for a in $arch; do

@@ -14,15 +14,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var test: PondWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        guard let page = Bundle.main.url(forResource: "pond", withExtension: "html") else {
-            FileHandle.standardError.write("Fish Pond Wallpaper: pond.html is missing from the app bundle\n".data(using: .utf8)!)
+        guard let pondPage = Bundle.main.url(forResource: "pond", withExtension: "html"),
+              let orbitPage = Bundle.main.url(forResource: "orbit", withExtension: "html") else {
+            FileHandle.standardError.write("Fish Pond Wallpaper: pond.html or orbit.html is missing from the app bundle\n".data(using: .utf8)!)
             exit(1)
         }
+        let pages = ["pond": pondPage, "orbit": orbitPage]
         if CommandLine.arguments.contains("--self-test") {
-            selfTest(page)
+            // `--self-test pond` tests the pond; otherwise the wallpaper that is chosen.
+            selfTest(CommandLine.arguments.contains("pond") ? pondPage : pages[Settings.shared.scene]!)
             return
         }
-        let pond = Pond(pageURL: page)
+        let pond = Pond(pages: pages)
         self.pond = pond
         let menu = StatusMenu(pond: pond)
         self.menu = menu

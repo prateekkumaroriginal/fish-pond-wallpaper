@@ -22,7 +22,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let rates = [60, 30, 15]
         let stack = SettingsStack(views: [
             heading("Pond", symbol: "fish"),
-            check("Show the pond", { s.enabled }, { s.enabled = $0 }),
+            check("Show the wallpaper", { s.enabled }, { s.enabled = $0 }),
+            row(label("Wallpaper"), popup(["Void Strike orbit", "Koi pond"],
+                                          { s.isOrbit ? 0 : 1 }, { s.scene = $0 == 0 ? "orbit" : "pond" })),
             check("Cover every display", { s.allDisplays }, { s.allDisplays = $0 }),
             check("Open at login", { SMAppService.mainApp.status == .enabled }, { on in
                 do {

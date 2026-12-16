@@ -10,15 +10,16 @@ final class Pond {
     let settings = Settings.shared
     let power = Power()
     private let pointer = Pointer()
-    private let pageURL: URL
+    private let pages: [String: URL]
+    private var shownScene = ""
     private(set) var windows: [PondWindow] = []
     private var locked = false
     private var asleep = false
     private var away = false
     private var coverTimer: Timer?
 
-    init(pageURL: URL) {
-        self.pageURL = pageURL
+    init(pages: [String: URL]) {
+        self.pages = pages
         pointer.ponds = { [weak self] in self?.windows ?? [] }
 
         let center = NotificationCenter.default
@@ -79,11 +80,15 @@ final class Pond {
         windows.forEach { $0.feed() }
     }
 
+    func comet() {
+        windows.forEach { $0.comet() }
+    }
+
     // MARK: Starting and stopping
 
     private func update() {
         let shouldRun = settings.enabled && power.reasonToStop(settings) == nil
-        if shouldRun && wantedScreens().map(\.displayID) != windows.map(\.displayID) {
+        if shouldRun && (wantedScreens().map(\.displayID) != windows.map(\.displayID) || shownScene != settings.scene) {
             rebuild()
         } else if !shouldRun && running {
             tearDown()
@@ -102,6 +107,8 @@ final class Pond {
     private func rebuild() {
         tearDown()
         guard settings.enabled && power.reasonToStop(settings) == nil else { return }
+        shownScene = settings.scene
+        guard let pageURL = pages[shownScene] else { return }
         for screen in wantedScreens() {
             let pond = PondWindow(screen: screen, pageURL: pageURL)
             pond.onOcclusion = { [weak self] in self?.sendState() }
