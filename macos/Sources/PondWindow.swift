@@ -1,5 +1,6 @@
 // One display's pond: a borderless window just above the desktop picture and below the Finder's
-// desktop icons, showing pond.html in a WKWebView. The macOS stand-in for extension/renderer/renderer.js.
+// desktop icons, showing pond.html (or another scene's page) in a WKWebView. The macOS stand-in for
+// extension/renderer/renderer.js.
 //
 // The window takes no mouse events of its own. Like the GNOME extension, the app watches the pointer
 // and forwards it through the page's bridge (scripts/bridge.js): pondPointer, pondLeave, pondPause,
@@ -147,9 +148,10 @@ final class PondWindow: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         }
     }
 
-    /// The renderer's debug line: whether WebGL came up, the frame rate, the sky and the fish.
+    /// The renderer's debug line: whether WebGL came up, the frame rate, the sky and the fish. A page with
+    /// no sky or fish of its own (foxglove.html, cloudsound.html) gives the rest from its pondReport().
     func report(_ completion: @escaping (String) -> Void) {
-        run("JSON.stringify({visible:document.visibilityState,ready:document.querySelector('.water').dataset.ready,fallback:document.querySelector('#desktop').dataset.fallback,size:[innerWidth,innerHeight,devicePixelRatio],gl:pondGL.renderer,rate:Math.round(frameRate),paused:loop.paused,fps:loop.fpsCap,sky:[sky.mode,+sky.hour.toFixed(1),sky.rain],fish:pond.school.length,fry:pond.fry.length,pellets:pond.pellets.length,fed:pond.fed})") { result in
+        run("JSON.stringify(Object.assign({visible:document.visibilityState,ready:document.querySelector('.water').dataset.ready,fallback:document.querySelector('#desktop').dataset.fallback,size:[innerWidth,innerHeight,devicePixelRatio]},typeof pondReport==='function'?pondReport():{gl:pondGL.renderer,rate:Math.round(frameRate),paused:loop.paused,fps:loop.fpsCap,sky:[sky.mode,+sky.hour.toFixed(1),sky.rain],fish:pond.school.length,fry:pond.fry.length,pellets:pond.pellets.length,fed:pond.fed}))") { result in
             completion(result as? String ?? "no report")
         }
     }

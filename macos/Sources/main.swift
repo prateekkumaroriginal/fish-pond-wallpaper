@@ -1,9 +1,13 @@
 // Fish Pond Wallpaper for macOS: the live koi pond from the GNOME extension, as the macOS desktop.
 //
 //   Fish Pond Wallpaper.app                 runs as a menu bar app, the pond under the desktop icons
-//   Fish Pond Wallpaper.app/…/KoiPond --self-test
+//   Fish Pond Wallpaper.app/…/KoiPond --self-test [orbit|pond|foxglove|cloudsound]
 //                                opens the page in a small window, prints the renderer's report once
 //                                the water has drawn, and exits (0 if WebGL came up)
+//   Fish Pond Wallpaper.app/…/KoiPond --sync-lock-screen [orbit|pond|foxglove|cloudsound]
+//                                runs one lock-screen sync for that scene (default: the one chosen) without
+//                                changing the scene setting, prints what it did, and exits (0 done, 1 no
+//                                video yet, 2 failed)
 
 import AppKit
 
@@ -12,19 +16,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menu: StatusMenu?
     private var taskbar: Taskbar?
     private var test: PondWindow?
+    private var lockScreen: LockScreenSync?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        guard let pondPage = Bundle.main.url(forResource: "pond", withExtension: "html"),
-              let orbitPage = Bundle.main.url(forResource: "orbit", withExtension: "html") else {
-            FileHandle.standardError.write("Fish Pond Wallpaper: pond.html or orbit.html is missing from the app bundle\n".data(using: .utf8)!)
-            exit(1)
+        var pages: [String: URL] = [:]
+        for scene in Scene.allCases {
+            guard let page = Bundle.main.url(forResource: scene.rawValue, withExtension: "html") else {
+                FileHandle.standardError.write("Fish Pond Wallpaper: \(scene.rawValue).html is missing from the app bundle\n".data(using: .utf8)!)
+                exit(1)
+            }
+            pages[scene.rawValue] = page
         }
-        let pages = ["pond": pondPage, "orbit": orbitPage]
         if CommandLine.arguments.contains("--self-test") {
-            // `--self-test pond` tests the pond; otherwise the wallpaper that is chosen.
-            selfTest(CommandLine.arguments.contains("pond") ? pondPage : pages[Settings.shared.scene]!)
+            // `--self-test pond` (or orbit, foxglove, cloudsound) tests that wallpaper; otherwise the one chosen.
+            let named = CommandLine.arguments.first { pages[$0] != nil }
+            selfTest(pages[named ?? Settings.shared.scene]!)
             return
         }
+        // The lock screen follows the scene whether or not the pond itself is shown.
+        let lockScreen = LockScreenSync()
+        self.lockScreen = lockScreen
+        lockScreen.start()
         let pond = Pond(pages: pages)
         self.pond = pond
         let menu = StatusMenu(pond: pond)
@@ -79,6 +91,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 setvbuf(stdout, nil, _IOLBF, 0)
+if let flag = CommandLine.arguments.firstIndex(of: "--sync-lock-screen") {
+    let name = CommandLine.arguments.dropFirst(flag + 1).first ?? Settings.shared.scene
+    guard let scene = Scene(rawValue: name) else {
+        print("usage: KoiPond --sync-lock-screen [\(Scene.allCases.map(\.rawValue).joined(separator: "|"))]")
+        exit(64)
+    }
+    exit(LockScreenSync().runOnce(scene))
+}
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

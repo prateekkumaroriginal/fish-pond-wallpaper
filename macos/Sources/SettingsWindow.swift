@@ -23,8 +23,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
         let stack = SettingsStack(views: [
             heading("Pond", symbol: "fish"),
             check("Show the wallpaper", { s.enabled }, { s.enabled = $0 }),
-            row(label("Wallpaper"), popup(["Void Strike orbit", "Koi pond"],
-                                          { s.isOrbit ? 0 : 1 }, { s.scene = $0 == 0 ? "orbit" : "pond" })),
+            row(label("Wallpaper"), popup(Scene.allCases.map(\.title),
+                                          { Scene.allCases.firstIndex(of: s.current) ?? 0 },
+                                          { s.scene = Scene.allCases[$0].rawValue })),
             check("Cover every display", { s.allDisplays }, { s.allDisplays = $0 }),
             check("Open at login", { SMAppService.mainApp.status == .enabled }, { on in
                 do {
@@ -33,6 +34,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
                     NSAlert(error: error).runModal()
                 }
             }),
+            heading("Lock screen", symbol: "lock"),
+            check("Lock screen follows the wallpaper", { s.lockScreenFollows }, { s.lockScreenFollows = $0 }),
+            note("The lock screen plays only Apple’s aerials, so the scene’s video (from ~/Library/Application Support/Fish Pond Wallpaper/Lock Videos) takes the place of the Tahoe Day aerial, which is set as the desktop wallpaper and the screen saver. A scene without a video yet leaves everything as it is until its video appears. Turning this off stops the syncing; it does not put Apple’s video back."),
             heading("Light and weather", symbol: "cloud.sun"),
             row(label("Light"), popup(["One time of day", "Follow my clock", "Timelapse"],
                                       { [.still: 0, .clock: 1, .lapse: 2][s.light] ?? 0 },

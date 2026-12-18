@@ -12,13 +12,23 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     private let toggle = NSMenuItem(title: "Fish Pond Wallpaper", action: #selector(toggleEnabled), keyEquivalent: "")
     private let taskbar = NSMenuItem(title: "Pond Taskbar Instead of the Dock", action: #selector(toggleTaskbar), keyEquivalent: "")
+    private let lockScreen = NSMenuItem(title: "Lock Screen Follows Wallpaper", action: #selector(toggleLockScreen),
+                                        keyEquivalent: "")
     private var onClose: (() -> Void)?
     private let reason = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let appetite = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let feed = NSMenuItem(title: "Feed Koi", action: #selector(feedKoi), keyEquivalent: "")
-    private let orbitScene = NSMenuItem(title: "Void Strike Orbit", action: #selector(showOrbit), keyEquivalent: "")
-    private let pondScene = NSMenuItem(title: "Koi Pond", action: #selector(showPond), keyEquivalent: "")
+    /// One item per wallpaper, ticked on the one showing.
+    private let scenes: [NSMenuItem] = Scene.allCases.map { scene in
+        let entry = NSMenuItem(title: scene.title, action: #selector(showScene(_:)), keyEquivalent: "")
+        entry.representedObject = scene.rawValue
+        return entry
+    }
     private let comet = NSMenuItem(title: "Send a Comet", action: #selector(sendComet), keyEquivalent: "")
+    // Each group of a scene's own controls has its separator, hidden with the group.
+    private let actionSeparator = NSMenuItem.separator()
+    private let lightSeparator = NSMenuItem.separator()
+    private let weatherSeparator = NSMenuItem.separator()
     private let clock = NSMenuItem(title: "Follow My Clock", action: #selector(followClock), keyEquivalent: "")
     private let lapse = NSMenuItem(title: "Timelapse", action: #selector(timelapse), keyEquivalent: "")
     private let rain = NSMenuItem(title: "Rain", action: #selector(toggleRain), keyEquivalent: "")
@@ -53,8 +63,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         volumeSlider.onChange = { [weak pond] value in pond?.settings.volume = value }
         volumeSlider.format = { "\(Int(($0 * 100).rounded()))%" }
 
-        for entry in [toggle, reason, .separator(), orbitScene, pondScene, .separator(), appetite, feed, comet, .separator(),
-                      hourSlider.item, clock, lapse, .separator(), rain, sound, volumeSlider.item, .separator(), taskbar] {
+        for entry in [toggle, reason, .separator()] + scenes + [actionSeparator, appetite, feed, comet, lightSeparator,
+                      hourSlider.item, clock, lapse, weatherSeparator, rain, sound, volumeSlider.item, .separator(), lockScreen,
+                      taskbar] {
             add(entry)
         }
         add(NSMenuItem(title: "Pond Settings…", action: #selector(openSettings), keyEquivalent: ","))
@@ -81,6 +92,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         refresh()
         appetite.title = "Appetite: …"
+        // Only the pond and the orbit have the fish and the sky that the status reads.
+        let scene = pond.settings.current
+        guard scene.feeds || scene.hasLight else { return }
         pond.main?.status { [weak self] fed, satiety, hour in
             guard let self else { return }
             let mood = satiety < 0.35 ? "Hungry" : satiety < 0.8 ? "Content" : "Full"
@@ -93,20 +107,23 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let settings = pond.settings
         toggle.state = settings.enabled ? .on : .off
         taskbar.state = settings.taskbar ? .on : .off
+        lockScreen.state = settings.lockScreenFollows ? .on : .off
         let why = pond.stoppedBecause
         reason.title = why ?? ""
         reason.isHidden = why == nil
         let live = pond.running
-        let orbit = settings.isOrbit
-        orbitScene.state = orbit ? .on : .off
-        pondScene.state = orbit ? .off : .on
-        appetite.isHidden = !live || orbit
-        feed.isHidden = orbit
+        let scene = settings.current
+        for entry in scenes { entry.state = entry.representedObject as? String == scene.rawValue ? .on : .off }
+        // Only the controls the scene showing has: the koi eat, the orbit has comets, the orbit and the
+        // pond follow the light, and only the pond has rain and sound.
+        actionSeparator.isHidden = !scene.feeds && !scene.comets
+        appetite.isHidden = !live || !scene.feeds
+        feed.isHidden = !scene.feeds
         feed.isEnabled = live
-        comet.isHidden = !orbit
+        comet.isHidden = !scene.comets
         comet.isEnabled = live
-        // The orbit has no weather and makes no sound.
-        for entry in [rain, sound, volumeSlider.item] { entry.isHidden = orbit }
+        for entry in [lightSeparator, hourSlider.item, clock, lapse] { entry.isHidden = !scene.hasLight }
+        for entry in [weatherSeparator, rain, sound, volumeSlider.item] { entry.isHidden = !scene.hasWeather }
         clock.state = settings.light == .clock ? .on : .off
         lapse.state = settings.light == .lapse ? .on : .off
         rain.state = settings.rain ? .on : .off
@@ -121,6 +138,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func toggleEnabled() { pond.settings.enabled.toggle() }
     @objc private func toggleTaskbar() { pond.settings.taskbar.toggle() }
+    @objc private func toggleLockScreen() { pond.settings.lockScreenFollows.toggle() }
 
     /// Shows the same menu from the taskbar's fish button; `onClose` runs once it is closed.
     func popUp(from view: NSView, at point: NSPoint, onClose: @escaping () -> Void) {
@@ -136,8 +154,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         onClose = nil
     }
     @objc private func feedKoi() { pond.feed() }
-    @objc private func showOrbit() { pond.settings.scene = "orbit" }
-    @objc private func showPond() { pond.settings.scene = "pond" }
+    @objc private func showScene(_ sender: NSMenuItem) {
+        if let scene = sender.representedObject as? String { pond.settings.scene = scene }
+    }
     @objc private func sendComet() { pond.comet() }
     @objc private func followClock() { pond.settings.light = pond.settings.light == .clock ? .still : .clock }
     @objc private func timelapse() { pond.settings.light = pond.settings.light == .lapse ? .still : .lapse }

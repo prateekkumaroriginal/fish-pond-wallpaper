@@ -26,6 +26,30 @@ enum Key {
     static let taskbarWithSwitcher = "taskbar-with-switcher"
     static let pinned = "taskbar-pinned"
     static let runningOrder = "taskbar-running-order"
+    static let lockScreenFollows = "lock-screen-follows"
+}
+
+/// The wallpapers, each one page in the app's resources (`<rawValue>.html`), in the order the menus list them,
+/// with what each one does, so the menus show only the controls that apply to it.
+enum Scene: String, CaseIterable {
+    case orbit, pond, foxglove, cloudsound
+
+    var title: String {
+        switch self {
+        case .orbit: "Void Strike Orbit"
+        case .pond: "Koi Pond"
+        case .foxglove: "Foxglove"
+        case .cloudsound: "Cloudsound"
+        }
+    }
+    /// The koi eat: the appetite line and Feed Koi.
+    var feeds: Bool { self == .pond }
+    /// Send a Comet.
+    var comets: Bool { self == .orbit }
+    /// The sky follows the hour held, the clock or a timelapse. Foxglove keeps its own day.
+    var hasLight: Bool { self == .orbit || self == .pond }
+    /// Rain, sound and the volume.
+    var hasWeather: Bool { self == .pond }
 }
 
 final class Settings {
@@ -56,16 +80,17 @@ final class Settings {
             Key.taskbarReorder: true,
             Key.taskbarLeap: true,
             Key.taskbarWithSwitcher: true,
+            Key.lockScreenFollows: true,
         ])
     }
 
     var enabled: Bool { get { bool(Key.enabled) } set { set(newValue, Key.enabled) } }
-    /// Which wallpaper shows: "orbit" (the Void Strike title screen) or "pond" (the koi pond).
+    /// Which wallpaper shows, by its page's name (see Scene); anything unknown shows the orbit.
     var scene: String {
-        get { defaults.string(forKey: Key.scene) == "pond" ? "pond" : "orbit" }
+        get { current.rawValue }
         set { set(newValue, Key.scene) }
     }
-    var isOrbit: Bool { scene == "orbit" }
+    var current: Scene { Scene(rawValue: defaults.string(forKey: Key.scene) ?? "") ?? .orbit }
     var followClock: Bool { get { bool(Key.followClock) } set { set(newValue, Key.followClock) } }
     var timelapse: Bool { get { bool(Key.timelapse) } set { set(newValue, Key.timelapse) } }
     var hour: Double {
@@ -85,6 +110,10 @@ final class Settings {
     var pluggedInFps: Int { get { defaults.integer(forKey: Key.pluggedInFps) } set { set(newValue, Key.pluggedInFps) } }
     var allDisplays: Bool { get { bool(Key.allDisplays) } set { set(newValue, Key.allDisplays) } }
     var pauseWhenCovered: Bool { get { bool(Key.pauseWhenCovered) } set { set(newValue, Key.pauseWhenCovered) } }
+
+    /// Put the scene's lock-screen video in the aerial slot and choose that aerial for the desktop and the
+    /// screen saver (see LockScreenSync).
+    var lockScreenFollows: Bool { get { bool(Key.lockScreenFollows) } set { set(newValue, Key.lockScreenFollows) } }
 
     // The taskbar.
     var taskbar: Bool { get { bool(Key.taskbar) } set { set(newValue, Key.taskbar) } }

@@ -8,7 +8,8 @@ app="dist/Fish Pond Wallpaper.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp macos/Info.plist "$app/Contents/"
-cp extension/renderer/pond.html macos/orbit.html extension/icons/bar-pond.svg "$app/Contents/Resources/"
+cp extension/renderer/pond.html macos/orbit.html macos/foxglove.html macos/cloudsound.html extension/icons/bar-pond.svg \
+    "$app/Contents/Resources/"
 
 arch="${ARCHS:-$(uname -m)}"
 for a in $arch; do

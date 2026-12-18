@@ -1,0 +1,9 @@
+{
+  "name": "lockvideo",
+  "private": true,
+  "description": "Renders the wallpaper scenes to seamless 4K loops in the format macOS plays as a lock-screen aerial.",
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "^24.43.1"
+  }
+}

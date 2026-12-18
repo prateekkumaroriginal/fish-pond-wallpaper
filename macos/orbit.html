@@ -191,9 +191,7 @@ float density(float r, float blur) {
 }
 
 // Cloud colour in rgb, cloud-top height in a.
-vec4 weather(vec3 p) {
-  float lat = asin(clamp(p.y, -1., 1.));
-  float longitude = atan(p.x, p.z) - t*CLOUD_SPEED;
+vec4 weatherAt(float lat, float longitude) {
   // Advect neighboring jet streams at different speeds. Wrap the storm at the dateline.
   vec2 vortex = vec2(atan(sin(longitude+.46), cos(longitude+.46)), lat-.185);
   vortex.y *= 2.25;
@@ -216,8 +214,21 @@ vec4 weather(vec3 p) {
   vec3 low = mix(vec3(.17,.27,.42), vec3(.5,.41,.33), clamp(tone, 0., 1.));
   float height = smoothstep(.13, .92, value);
   vec3 color = mix(low, vec3(.985,.97,.94), height);
-  color = mix(color, vec3(.2,.3,.45), .55*smoothstep(1.02, 1.45, abs(lat)));        // the polar hoods
+  float hood = smoothstep(1., 1.42, abs(lat));                                       // the polar hoods, which also hide the pinch of the cloud map
+  color = mix(color, vec3(.2,.3,.45)*(.9+.2*band), .55*hood + .4*hood*hood);
+  height = mix(height, .45, hood*hood);
   return vec4(color, height);
+}
+
+// The cloud map does not repeat round the planet, so its two ends are cross-faded where they meet.
+vec4 weather(vec3 p) {
+  const float PI = 3.14159265, FADE = .3;
+  float lat = asin(clamp(p.y, -1., 1.));
+  float longitude = mod(atan(p.x, p.z) - t*CLOUD_SPEED + PI, 2.*PI) - PI;
+  vec4 here = weatherAt(lat, longitude);
+  float near = PI - abs(longitude);
+  if (near < FADE) here = mix(weatherAt(lat, longitude - sign(longitude)*2.*PI), here, .5+.5*near/FADE);
+  return here;
 }
 
 vec3 moonSurface(vec3 normal, vec3 center, vec3 light) {
@@ -241,23 +252,45 @@ vec3 moonSurface(vec3 normal, vec3 center, vec3 light) {
   return albedo*(SUNLIGHT*direct*planetLight(center) + vec3(.5,.62,.85)*.45*planetshine/dot(center,center) + .003);
 }
 
-vec3 starfield(vec2 sky, float pixel) {
-  // The galaxy: a band of unresolved stars, cut by dust lanes.
-  float off = sky.y-.34*sky.x-.11;
-  float band = exp(-off*off*10.);
-  vec2 fog = sky*4.+vec2(10.2,13.7);
+// Gas and dust lanes for one flat view of the sky.
+vec2 nebula(vec2 at) {
+  vec2 fog = at*4.+vec2(10.2,13.7);
   float gas = cloud(fog*2.+cloud(fog*5.)*.9);
-  float lanes = cloud(fog*3.1+vec2(31.,7.)+gas*2.4);
+  return vec2(gas, cloud(fog*3.1+vec2(31.,7.)+gas*2.4));
+}
+
+// The whole sphere of sky, so it holds up wherever the camera is dragged. pixel is one pixel in radians.
+vec3 starfield(vec3 ray, float pixel) {
+  // The gas is three flat views blended by how squarely each faces the ray, which leaves no seam or pole.
+  vec3 weight = pow(abs(ray), vec3(4.));
+  weight /= weight.x+weight.y+weight.z;
+  vec2 mist = vec2(0.);
+  float used = 0.;
+  if (weight.z > .02) { mist += weight.z*nebula(ray.xy*.8); used += weight.z; }
+  if (weight.x > .02) { mist += weight.x*nebula(ray.yz*.8+3.3); used += weight.x; }
+  if (weight.y > .02) { mist += weight.y*nebula(ray.zx*.8+7.7); used += weight.y; }
+  mist /= used;
+  float gas = mist.x, lanes = mist.y;
+  // The galaxy: a band of unresolved stars round the whole sky, cut by dust lanes.
+  float off = dot(ray, vec3(-.318,.937,.14)) - .09;
+  float band = exp(-off*off*6.4);
   float lane = smoothstep(.42,.7,lanes);
   vec3 col = vec3(.0006,.0009,.0018);
   col += mix(vec3(.075,.115,.21), vec3(.24,.185,.14), smoothstep(.35,.75,lanes)) * pow(gas,3.) * (.12+band*1.15) * (1.-.82*band*lane);
   col += vec3(.012,.016,.028)*band*(1.-.8*lane);
   float crowd = (1.+1.6*band)*(1.-.7*band*lane);
+  // Stars sit in the cells of a grid on each face of a cube round the camera.
+  vec3 size3 = abs(ray);
+  vec3 cube; vec2 uv; mat3 lift; float face;
+  if (size3.z >= size3.x && size3.z >= size3.y) { cube = ray/size3.z; uv = cube.xy; lift = mat3(1.,0.,0., 0.,1.,0., 0.,0.,0.); face = ray.z < 0. ? 0. : 1.; }
+  else if (size3.x >= size3.y) { cube = ray/size3.x; uv = cube.yz; lift = mat3(0.,1.,0., 0.,0.,1., 0.,0.,0.); face = ray.x < 0. ? 2. : 3.; }
+  else { cube = ray/size3.y; uv = cube.zx; lift = mat3(0.,0.,1., 1.,0.,0., 0.,0.,0.); face = ray.y < 0. ? 4. : 5.; }
   for (int i=0;i<3;i++) {
-    float scale = i==0 ? 34. : i==1 ? 88. : 205.;
-    vec2 g = sky*scale + float(i)*17.3;
+    float scale = i==0 ? 27. : i==1 ? 70. : 163.;
+    vec2 g = uv*scale + float(i)*17.3 + face*41.7;
     vec4 seed = texelFetch(grain, ivec2(floor(g)) & 511, 0);
-    float d = length(fract(g)-(.2+.6*seed.gb)) / (pixel*scale);
+    vec2 shift = (.2+.6*seed.gb-fract(g))/scale;                              // from this pixel to the cell's star, on the cube face
+    float d = length(normalize(cube+lift*vec3(shift,0.))-ray)/pixel;           // and in pixels, measured on the sphere so stars stay round
     float magnitude = pow(seed.r, i==0 ? 14. : i==1 ? 10. : 6.);
     float power = (i==0 ? 14. : i==1 ? 1.1 : .12) * magnitude * crowd;
     vec3 tint = mix(mix(vec3(1.,.62,.38), vec3(1.), smoothstep(0.,.45,seed.a)), vec3(.62,.76,1.), smoothstep(.55,1.,seed.a));
@@ -273,8 +306,6 @@ void main() {
   vec3 scaledRay = ray*POLAR_SCALE;
   vec2 planet = hit(eye*POLAR_SCALE, normalize(scaledRay), 1.);
   float depth = planet.x/length(scaledRay);
-  vec2 skyAt = ray.xy/(max(.1,-ray.z)+1.)*1.54;
-  float skyPixel = 1.54/((max(.1,-ray.z)+1.)*zoom*size.y);       // one pixel of sky, worked out so that no star depends on its neighbours' pixels
   vec3 col;
   if (depth < FAR*.5) {
     vec3 p = eye + depth*ray;
@@ -301,7 +332,7 @@ void main() {
     col = col*(1.-.5*pow(rim,4.)) + haze*(.35+.65*ringShade)*1.5;
     col += albedo*vec3(.0035,.005,.009);                                  // ring and moon light on the night side
   } else {
-    col = starfield(skyAt, skyPixel);
+    col = starfield(ray, 1./(zoom*size.y*(1.+dot(uv+offset,uv+offset)/(zoom*zoom))));   // a pixel spans less of the sky toward the screen's edge
     // The air beyond the limb, strongest where the sun is behind it.
     float edge = max(0., planet.y-1.);
     vec3 nearest = normalize(eye - ray*dot(eye,ray));
@@ -319,7 +350,9 @@ void main() {
     float radius = j==0 ? OUTER_MOON_RADIUS : INNER_MOON_RADIUS;
     vec3 center = orbit*vec3(sin(a), cos(a)*sin(inclination), cos(a)*cos(inclination));
     vec2 moon = hit(eye-center,ray,radius);
-    if(moon.x<depth) {
+    // A miss comes back as FAR. Along the ring plane's horizon the sky's own depth rounds to just past FAR,
+    // so a miss has to be ruled out by name or it draws a line of stray moon pixels across the sky.
+    if(moon.x<FAR*.5 && moon.x<depth) {
       depth=moon.x;
       col=moonSurface(normalize(eye+ray*depth-center),center,light);
     }
