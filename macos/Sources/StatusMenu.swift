@@ -92,7 +92,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         refresh()
         appetite.title = "Appetite: …"
-        // Only the pond and the orbit have the fish and the sky that the status reads.
+        // Only the pond, the orbit and the lab scenes answer what the status reads.
         let scene = pond.settings.current
         guard scene.feeds || scene.hasLight else { return }
         pond.main?.status { [weak self] fed, satiety, hour in
@@ -114,8 +114,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let live = pond.running
         let scene = settings.current
         for entry in scenes { entry.state = entry.representedObject as? String == scene.rawValue ? .on : .off }
-        // Only the controls the scene showing has: the koi eat, the orbit has comets, the orbit and the
-        // pond follow the light, and only the pond has rain and sound.
+        // Only the controls the scene showing has: the koi eat, the orbit has comets, the orbit, the pond and
+        // the lab scenes follow the light, the pond and the lab scenes have sound, and only the pond has rain.
         actionSeparator.isHidden = !scene.feeds && !scene.comets
         appetite.isHidden = !live || !scene.feeds
         feed.isHidden = !scene.feeds
@@ -123,7 +123,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         comet.isHidden = !scene.comets
         comet.isEnabled = live
         for entry in [lightSeparator, hourSlider.item, clock, lapse] { entry.isHidden = !scene.hasLight }
-        for entry in [weatherSeparator, rain, sound, volumeSlider.item] { entry.isHidden = !scene.hasWeather }
+        rain.isHidden = !scene.hasRain
+        for entry in [weatherSeparator, sound, volumeSlider.item] { entry.isHidden = !scene.hasSound }
         clock.state = settings.light == .clock ? .on : .off
         lapse.state = settings.light == .lapse ? .on : .off
         rain.state = settings.rain ? .on : .off

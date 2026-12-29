@@ -1,10 +1,10 @@
 // Fish Pond Wallpaper for macOS: the live koi pond from the GNOME extension, as the macOS desktop.
 //
 //   Fish Pond Wallpaper.app                 runs as a menu bar app, the pond under the desktop icons
-//   Fish Pond Wallpaper.app/…/KoiPond --self-test [orbit|pond|foxglove|cloudsound]
+//   Fish Pond Wallpaper.app/…/KoiPond --self-test [orbit|pond|foxglove|cloudsound|reef|wood|tunnel|volcano|planet|rain|lake|dragon|pipe]
 //                                opens the page in a small window, prints the renderer's report once
 //                                the water has drawn, and exits (0 if WebGL came up)
-//   Fish Pond Wallpaper.app/…/KoiPond --sync-lock-screen [orbit|pond|foxglove|cloudsound]
+//   Fish Pond Wallpaper.app/…/KoiPond --sync-lock-screen [orbit|pond|foxglove|cloudsound|reef|wood|tunnel|volcano|planet|rain|lake|dragon|pipe]
 //                                runs one lock-screen sync for that scene (default: the one chosen) without
 //                                changing the scene setting, prints what it did, and exits (0 done, 1 no
 //                                video yet, 2 failed)
@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             pages[scene.rawValue] = page
         }
         if CommandLine.arguments.contains("--self-test") {
-            // `--self-test pond` (or orbit, foxglove, cloudsound) tests that wallpaper; otherwise the one chosen.
+            // `--self-test pond` (or orbit, foxglove, cloudsound, reef, wood, tunnel, volcano, planet, rain, lake, dragon, pipe) tests that wallpaper; otherwise the one chosen.
             let named = CommandLine.arguments.first { pages[$0] != nil }
             selfTest(pages[named ?? Settings.shared.scene]!)
             return

@@ -2,7 +2,7 @@ UUID := koi-pond@prateekkumaroriginal.github.io
 ZIP := dist/$(UUID).shell-extension.zip
 NOTES ?= ../notes
 
-.PHONY: validate page pond-icons pack install mac mac-test mac-install saver saver-install
+.PHONY: validate page lab pond-icons pack install mac mac-test mac-install saver saver-install
 
 validate:
 	node --check extension/extension.js
@@ -20,6 +20,18 @@ validate:
 # Rebuild the wallpaper page and the fish button's glyph from the pond sources in the notes repo.
 page:
 	python3 scripts/build-page.py $(NOTES)/fable-pond extension/renderer/pond.html extension/icons
+
+# Rebuild the wallpapers that come from the wallpaper lab in the notes repo.
+lab:
+	python3 scripts/build-lab-page.py $(NOTES)/wallpaper-lab reef "Coral Reef" macos/reef.html
+	python3 scripts/build-lab-page.py $(NOTES)/wallpaper-lab wood "Lantern Wood" macos/wood.html
+	python3 scripts/build-lab-page.py $(NOTES)/wallpaper-lab tunnel "Wind Tunnel" macos/tunnel.html
+	python3 scripts/build-lab-page.py $(NOTES)/wallpaper-lab volcano "Volcano" macos/volcano.html
+	python3 scripts/build-lab-page.py $(NOTES)/wallpaper-lab planet "Pocket Planet" macos/planet.html
+	python3 scripts/build-lab-page.py $(NOTES)/wallpaper-lab rain "Rain Window" macos/rain.html
+	python3 scripts/build-lab-page.py $(NOTES)/wallpaper-lab lake "Mountain Lake" macos/lake.html
+	python3 scripts/build-lab-page.py $(NOTES)/wallpaper-lab dragon "Smoke Dragon" macos/dragon.html
+	python3 scripts/build-lab-page.py $(NOTES)/wallpaper-lab pipe "Pipe Dreams" macos/pipe.html
 
 # Draw the pond's hand-drawn icons, the main part of its icon theme.
 pond-icons:

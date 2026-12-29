@@ -32,7 +32,7 @@ enum Key {
 /// The wallpapers, each one page in the app's resources (`<rawValue>.html`), in the order the menus list them,
 /// with what each one does, so the menus show only the controls that apply to it.
 enum Scene: String, CaseIterable {
-    case orbit, pond, foxglove, cloudsound
+    case orbit, pond, foxglove, cloudsound, reef, wood, tunnel, volcano, planet, rain, lake, dragon, pipe
 
     var title: String {
         switch self {
@@ -40,6 +40,15 @@ enum Scene: String, CaseIterable {
         case .pond: "Koi Pond"
         case .foxglove: "Foxglove"
         case .cloudsound: "Cloudsound"
+        case .reef: "Coral Reef"
+        case .wood: "Lantern Wood"
+        case .tunnel: "Wind Tunnel"
+        case .volcano: "Volcano"
+        case .planet: "Pocket Planet"
+        case .rain: "Rain Window"
+        case .lake: "Mountain Lake"
+        case .dragon: "Smoke Dragon"
+        case .pipe: "Pipe Dreams"
         }
     }
     /// The koi eat: the appetite line and Feed Koi.
@@ -47,9 +56,12 @@ enum Scene: String, CaseIterable {
     /// Send a Comet.
     var comets: Bool { self == .orbit }
     /// The sky follows the hour held, the clock or a timelapse. Foxglove keeps its own day.
-    var hasLight: Bool { self == .orbit || self == .pond }
-    /// Rain, sound and the volume.
-    var hasWeather: Bool { self == .pond }
+    var hasLight: Bool { self == .orbit || self == .pond || isLab }
+    var hasRain: Bool { self == .pond }
+    /// Sound and the volume.
+    var hasSound: Bool { self == .pond || isLab }
+    /// Built from the wallpaper lab in the notes repo (scripts/build-lab-page.py).
+    private var isLab: Bool { [.reef, .wood, .tunnel, .volcano, .planet, .rain, .lake, .dragon, .pipe].contains(self) }
 }
 
 final class Settings {

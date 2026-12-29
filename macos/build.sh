@@ -8,7 +8,9 @@ app="dist/Fish Pond Wallpaper.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp macos/Info.plist "$app/Contents/"
-cp extension/renderer/pond.html macos/orbit.html macos/foxglove.html macos/cloudsound.html extension/icons/bar-pond.svg \
+cp extension/renderer/pond.html macos/orbit.html macos/foxglove.html macos/cloudsound.html macos/reef.html \
+    macos/wood.html macos/tunnel.html macos/volcano.html macos/planet.html macos/rain.html \
+    macos/lake.html macos/dragon.html macos/pipe.html extension/icons/bar-pond.svg \
     "$app/Contents/Resources/"
 
 arch="${ARCHS:-$(uname -m)}"

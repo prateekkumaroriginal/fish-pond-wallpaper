@@ -10,12 +10,14 @@
 import puppeteer from 'puppeteer-core';
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const direct = resolve(process.argv[1]) === fileURLToPath(import.meta.url);      // scout.mjs borrows the clock
 const [file, out, secs, warm = '30'] = process.argv.slice(2);
-if (!file || !out || !secs) { console.error('usage: node render.mjs <page.html> <out.mov> <seconds> [warmup]'); process.exit(2); }
+if (direct && (!file || !out || !secs)) { console.error('usage: node render.mjs <page.html> <out.mov> <seconds> [warmup]'); process.exit(2); }
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-const VIRTUAL_CLOCK = `(() => {
+export const VIRTUAL_CLOCK = `(() => {
   let now = 0, id = 0;
   const queue = new Map(), RealDate = Date, EPOCH = 1781960400000;   // a fixed date; no scene reads it for light
   Object.defineProperty(performance, 'now', { value: () => now, configurable: true });
@@ -36,7 +38,7 @@ const VIRTUAL_CLOCK = `(() => {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 })();`;
 
-const LAUNCH = {
+export const CHROME_LAUNCH = {
   executablePath: CHROME, headless: true, protocolTimeout: 3_600_000,
   args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars', '--mute-audio',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding'],
@@ -47,7 +49,7 @@ const RETRIES = 12;         // GPU contexts lost in a row (a context is lost whe
 // A fresh browser with the scene warmed up and stepped through `skip` frames, ready to draw frame `skip`.
 // Everything runs on the virtual clock and the seeded random numbers, so this is the same state as before.
 async function open(skip) {
-  const browser = await puppeteer.launch(LAUNCH);
+  const browser = await puppeteer.launch(CHROME_LAUNCH);
   const page = await browser.newPage();
   await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 2 });
   page.on('pageerror', e => { console.log('PAGE EXCEPTION:', e.message); });
@@ -71,6 +73,7 @@ async function open(skip) {
   return { browser, page };
 }
 
+async function render() {
 let failed = false, session = null;
 try {
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '60', '-c:v', 'mjpeg', '-i', '-',
@@ -112,3 +115,5 @@ try {
   await session?.browser.close().catch(() => {});
 }
 process.exit(failed ? 1 : 0);
+}
+if (direct) await render();

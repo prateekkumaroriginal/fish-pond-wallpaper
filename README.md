@@ -212,6 +212,30 @@ page's icon sheet into `extension/icons`.
 make page NOTES=../notes
 ```
 
+## Wallpaper lab scenes (macOS)
+
+`macos/reef.html`, `wood.html`, `tunnel.html`, `volcano.html`, `planet.html`, `rain.html`, `lake.html`,
+`dragon.html` and `pipe.html` are scenes from the
+[wallpaper lab](https://notes.prateekkumar.site/interactive-wallpapers), built from `wallpaper-lab` in the
+notes repo plus `scripts/lab-host.js`, which runs one lab scene full screen and answers the app's bridge.
+They follow the light settings and have sound.
+
+- **Coral Reef**: plants bend and fish part around the pointer. Pressing raises corals on the reef, brings a
+  young jellyfish in open water, or picks an animal up to carry it.
+- **Lantern Wood**: the pointer carries a paper lantern through an old forest.
+- **Wind Tunnel**: lines of smoke show how air flows around a model.
+- **Volcano**: an eruption above a bay with a small town.
+- **Pocket Planet**: a tiny planet to turn, with towns, trains, ships and weather.
+- **Rain Window**: a cat on a warm windowsill above a wet street. The pointer wipes the fogged glass, and the
+  cat, candle, mug, plant, lights and window answer a click.
+- **Mountain Lake**: deer graze and drink, big cats come to hunt, and snow slides off the slopes.
+- **Smoke Dragon**: a dragon made of smoke follows the pointer over a temple courtyard.
+- **Pipe Dreams**: pipe smoke in a sailor's study turns into ships, whales and castles.
+
+```sh
+make lab NOTES=../notes
+```
+
 ## Debugging
 
 Set `KOI_POND_DEBUG=1` in the shell's environment and the renderer logs the page's console and pond

@@ -20,6 +20,7 @@ for (const [find, replace] of scene.patches) {
   if (count !== 1) { console.error(`patch matched ${count} times in ${source}:\n  ${find.slice(0, 120)}`); process.exit(1); }
   html = html.replace(find, () => replace);
 }
+if (scene.rewrite) html = scene.rewrite(html);
 const css = `<style>*,*::before,*::after{transition:none!important;animation:none!important;cursor:none!important}
 canvas{opacity:1!important}${scene.css || ''}</style>`;
 const close = (text, tag, insert) => { const i = text.lastIndexOf(tag); if (i < 0) throw new Error('no ' + tag); return text.slice(0, i) + insert + text.slice(i); };
