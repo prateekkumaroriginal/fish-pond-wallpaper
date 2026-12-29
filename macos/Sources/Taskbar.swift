@@ -6,7 +6,7 @@
 // Click an app to open it or bring it forward, click it again to hide it, middle-click for a new
 // window, right-click for its menu. Drag an app sideways to move it: pinned apps among the pinned,
 // running ones among the rest. An open app has a dot under it; for the app in front the dot is drawn
-// out into a line and light comes up from the foot of its button. The fish button opens the pond's
+// out into a line and the face brightens. The fish button opens the pond's
 // menu, and a right click on it the settings.
 //
 // Where a window reaches into its place the bar slides away, and comes back while the pointer rests
@@ -30,7 +30,26 @@ final class Taskbar: NSObject, NSMenuDelegate {
     private let statusMenu: StatusMenu
     private var panel: BarPanel?
     private let pill = NSView()
-    private let glass = NSVisualEffectView()
+    private let glass = Taskbar.background(radius: 28)
+
+    // Keep controls above the material so shortcut hops can extend outside the capsule.
+    private static func background(radius: CGFloat) -> NSView {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            return TaskbarGlass(radius: radius)
+        }
+        #endif
+        let view = NSVisualEffectView()
+        view.material = .popover
+        view.blendingMode = .behindWindow
+        view.state = .active
+        view.wantsLayer = true
+        view.layer?.cornerRadius = radius
+        view.layer?.masksToBounds = true
+        view.layer?.borderWidth = 1
+        view.layer?.borderColor = Ink.white(0.3)
+        return view
+    }
     private var buttons: [TaskButton] = []
     private var entries: [String: Entry] = [:]
     private var fish: TaskButton?
@@ -116,24 +135,8 @@ final class Taskbar: NSObject, NSMenuDelegate {
         content.wantsLayer = true
         panel.contentView = content
 
-        // Keep the blur clipped to the capsule without clipping its cast shadow.
-        glass.material = .hudWindow
-        glass.blendingMode = .behindWindow
-        glass.state = .active
-        glass.wantsLayer = true
-        glass.layer?.cornerRadius = 28
-        glass.layer?.masksToBounds = true
         content.addSubview(glass)
-
         pill.wantsLayer = true
-        pill.layer?.backgroundColor = Ink.bar
-        pill.layer?.borderColor = Ink.barEdge
-        pill.layer?.borderWidth = 1
-        pill.layer?.cornerRadius = 28
-        pill.layer?.shadowColor = Ink.barShadow
-        pill.layer?.shadowOpacity = 1
-        pill.layer?.shadowRadius = 18
-        pill.layer?.shadowOffset = CGSize(width: 0, height: -7)
         content.addSubview(pill)
 
         let fish = TaskButton(id: "fish", name: "Fish Pond Wallpaper", image: Taskbar.fishImage(), iconSize: 20)
@@ -383,10 +386,7 @@ final class Taskbar: NSObject, NSMenuDelegate {
         })
         if let app = entry.app {
             menu.addItem(.separator())
-            let quit = action("Quit") { app.terminate() }
-            quit.attributedTitle = NSAttributedString(string: "Quit", attributes: [.foregroundColor: Ink.quit,
-                                                                                    .font: NSFont.menuFont(ofSize: 0)])
-            menu.addItem(quit)
+            menu.addItem(action("Quit") { app.terminate() })
         }
         button.forceLit = true
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 10), in: button)
@@ -403,8 +403,8 @@ final class Taskbar: NSObject, NSMenuDelegate {
 
     private func openPondMenu(from fish: TaskButton) {
         hideTip()
-        fish.setGlow(true)
-        statusMenu.popUp(from: fish, at: NSPoint(x: 0, y: fish.bounds.height + 10)) { [weak fish] in fish?.setGlow(false) }
+        fish.forceLit = true
+        statusMenu.popUp(from: fish, at: NSPoint(x: 0, y: fish.bounds.height + 10)) { [weak fish] in fish?.forceLit = false }
     }
 
     func menuWillOpen(_ menu: NSMenu) { menuOpen = true }
@@ -465,7 +465,8 @@ final class Taskbar: NSObject, NSMenuDelegate {
         guard let window = button.window else { return }
         let label = NSTextField(labelWithString: text)
         label.font = .systemFont(ofSize: 12)
-        label.textColor = Ink.text
+        label.textColor = .white
+        label.shadow = Ink.shadow()
         label.sizeToFit()
         let size = NSSize(width: label.frame.width + 22, height: label.frame.height + 10)
         let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
@@ -477,11 +478,9 @@ final class Taskbar: NSObject, NSMenuDelegate {
         tip.level = .statusBar
         tip.hasShadow = false
         let back = NSView(frame: NSRect(origin: .zero, size: size))
-        back.wantsLayer = true
-        back.layer?.backgroundColor = Ink.rgb(10, 51, 44, 0.94)
-        back.layer?.borderColor = Ink.rgb(164, 232, 203, 0.33)
-        back.layer?.borderWidth = 1
-        back.layer?.cornerRadius = size.height / 2
+        let material = Taskbar.background(radius: size.height / 2)
+        material.frame = back.bounds
+        back.addSubview(material)
         label.frame.origin = NSPoint(x: 11, y: 5)
         back.addSubview(label)
         tip.contentView = back
@@ -610,11 +609,16 @@ final class Taskbar: NSObject, NSMenuDelegate {
 
     private static func fishImage() -> NSImage? {
         if let url = Bundle.main.url(forResource: "bar-pond", withExtension: "svg"), let image = NSImage(contentsOf: url) {
-            return image
+            return NSImage(size: image.size, flipped: false) { rect in
+                image.draw(in: rect)
+                NSColor.white.setFill()
+                rect.fill(using: .sourceAtop)
+                return true
+            }
         }
         let symbol = NSImage(systemSymbolName: "fish", accessibilityDescription: "Fish Pond Wallpaper")?
             .withSymbolConfiguration(.init(pointSize: 16, weight: .regular)
-                .applying(.init(paletteColors: [NSColor(srgbRed: 0xdf / 255, green: 0xf9 / 255, blue: 0xed / 255, alpha: 1)])))
+                .applying(.init(paletteColors: [.white])))
         return symbol
     }
 }

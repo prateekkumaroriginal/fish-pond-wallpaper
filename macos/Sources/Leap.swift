@@ -12,8 +12,6 @@ final class Leap: NSView {
     private static let ringStart: CGFloat = 14, ringEnd: CGFloat = 116
     private static let drops: [(CGFloat, CGFloat)] = [(-70, 150), (-34, 205), (6, 230), (40, 190), (78, 140)]
     private static let gravity: CGFloat = 900
-    private static let mint = NSColor(red: 0xa1 / 255, green: 0xed / 255, blue: 0xca / 255, alpha: 1)
-    private static let deep = NSColor(red: 0x0a / 255, green: 0x33 / 255, blue: 0x2c / 255, alpha: 1)
 
     private static var current: NSWindow?
 
@@ -84,7 +82,7 @@ final class Leap: NSView {
             let w = size * (1 - Leap.narrower * speed), h = size * (1 + Leap.taller * speed)
             let rect = NSRect(x: middle - w / 2, y: foot + rise + (size - h) / 2, width: w, height: h)
             let shadow = NSShadow()
-            shadow.shadowColor = NSColor(red: 3 / 255, green: 27 / 255, blue: 26 / 255, alpha: 0.9)
+            shadow.shadowColor = NSColor.black.withAlphaComponent(0.9)
             shadow.shadowBlurRadius = 3
             shadow.shadowOffset = NSSize(width: 0, height: -1)
             NSGraphicsContext.saveGraphicsState()
@@ -101,10 +99,10 @@ final class Leap: NSView {
             let ring = NSRect(x: middle - across / 2, y: -across / 2, width: across, height: across)
             let path = NSBezierPath(ovalIn: ring.insetBy(dx: across * 0.045, dy: across * 0.045))
             let fade = 0.95 * (1 - done)
-            Leap.deep.withAlphaComponent(0.4 * fade).setStroke()
+            NSColor.black.withAlphaComponent(0.4 * fade).setStroke()
             path.lineWidth = 10.2 * across / Leap.ringEnd
             path.stroke()
-            Leap.mint.withAlphaComponent(fade).setStroke()
+            NSColor.white.withAlphaComponent(fade).setStroke()
             path.lineWidth = 4.4 * across / Leap.ringEnd
             path.stroke()
         }
@@ -116,9 +114,9 @@ final class Leap: NSView {
             guard time >= 0 && time <= flight else { continue }
             let x = middle + across * time, y = up * time - Leap.gravity / 2 * time * time
             let drop = NSBezierPath(ovalIn: NSRect(x: x - 3.5, y: y - 3.5, width: 7, height: 7))
-            Leap.mint.withAlphaComponent(1 - 0.6 * time / flight).setFill()
+            NSColor.white.withAlphaComponent(1 - 0.6 * time / flight).setFill()
             drop.fill()
-            Leap.deep.withAlphaComponent(0.45).setStroke()
+            NSColor.black.withAlphaComponent(0.45).setStroke()
             drop.lineWidth = 1
             drop.stroke()
         }

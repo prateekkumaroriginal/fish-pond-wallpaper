@@ -1,22 +1,22 @@
 // One button on the pond's taskbar, after the .koi-task rules of extension/stylesheet.css: a rounded
 // face that lights up under the pointer, an icon, the mark under an open app (a dot, drawn out into a
-// line for the app in front) and the light that comes up from the foot of the button in front.
+// line for the app in front).
 
 import AppKit
 
 enum Ink {
-    static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor {
-        CGColor(srgbRed: r / 255, green: g / 255, blue: b / 255, alpha: a)
+    static func white(_ alpha: CGFloat) -> CGColor { CGColor(gray: 1, alpha: alpha) }
+    // Control Centre's recessed tile and circular control fills, over a single sheet of glass.
+    static let face = white(0.08)
+    static let faceLit = white(0.25)
+
+    static func shadow() -> NSShadow {
+        let shadow = NSShadow()
+        shadow.shadowColor = NSColor.black.withAlphaComponent(0.9)
+        shadow.shadowBlurRadius = 3
+        shadow.shadowOffset = NSSize(width: 0, height: -1)
+        return shadow
     }
-    static let bar = rgb(6, 41, 37, 0.53)
-    static let barEdge = rgb(205, 246, 232, 0.40)
-    static let barShadow = rgb(3, 27, 26, 0.64)
-    static let face = rgb(28, 70, 61, 0.39)
-    static let faceLit = rgb(67, 124, 104, 0.74)
-    static let faceEdge = rgb(178, 237, 212, 0.18)
-    static let mint = rgb(0xa1, 0xed, 0xca)
-    static let text = NSColor(srgbRed: 0xec / 255, green: 1, blue: 0xf7 / 255, alpha: 1)
-    static let quit = NSColor(srgbRed: 1, green: 0xb4 / 255, blue: 0x8c / 255, alpha: 1)
 }
 
 final class TaskButton: NSView {
@@ -36,7 +36,6 @@ final class TaskButton: NSView {
 
     private let body = CALayer()
     private let face = CALayer()
-    private let glow = CAGradientLayer()
     private let icon = CALayer()
     private let dot = CALayer()
     private var hovered = false
@@ -59,30 +58,11 @@ final class TaskButton: NSView {
 
         face.frame = bounds
         face.cornerRadius = bounds.height / 2
-        face.borderWidth = 1
-        face.borderColor = Ink.faceEdge
         face.backgroundColor = Ink.face
-        face.masksToBounds = true
         body.addSublayer(face)
 
-        let sheen = CAGradientLayer()
-        sheen.frame = bounds
-        sheen.colors = [Ink.rgb(3, 25, 25, 0.25), Ink.rgb(220, 255, 250, 0),
-                        Ink.rgb(220, 255, 250, 0.08), Ink.rgb(255, 255, 255, 0.26)]
-        sheen.locations = [0, 0.48, 0.87, 1]
-        sheen.startPoint = CGPoint(x: 0.5, y: 0)
-        sheen.endPoint = CGPoint(x: 0.5, y: 1)
-        face.addSublayer(sheen)
-
-        glow.frame = CGRect(x: 0, y: 0, width: bounds.width, height: 28)
-        glow.colors = [Ink.rgb(161, 237, 202, 0.6), Ink.rgb(161, 237, 202, 0)]
-        glow.startPoint = CGPoint(x: 0.5, y: 0)
-        glow.endPoint = CGPoint(x: 0.5, y: 1)
-        glow.opacity = 0
-        face.addSublayer(glow)
-
         icon.frame = CGRect(x: (bounds.width - iconSize) / 2, y: (bounds.height - iconSize) / 2, width: iconSize, height: iconSize)
-        icon.shadowColor = Ink.rgb(0, 14, 14)
+        icon.shadowColor = CGColor.black
         icon.shadowOpacity = 0.48
         icon.shadowRadius = 1.5
         icon.shadowOffset = CGSize(width: 0, height: -1)
@@ -92,7 +72,11 @@ final class TaskButton: NSView {
 
         dot.frame = CGRect(x: bounds.midX, y: 2, width: 0, height: 2)
         dot.cornerRadius = 1
-        dot.backgroundColor = Ink.mint
+        dot.backgroundColor = Ink.white(1)
+        dot.shadowColor = CGColor.black
+        dot.shadowOpacity = 0.85
+        dot.shadowOffset = .zero
+        dot.shadowRadius = 1.5
         dot.opacity = 0
         body.addSublayer(dot)
 
@@ -105,7 +89,7 @@ final class TaskButton: NSView {
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         let scale = window?.backingScaleFactor ?? 2
-        [body, face, glow, icon, dot].forEach { $0.contentsScale = scale }
+        [body, face, icon, dot].forEach { $0.contentsScale = scale }
     }
 
     func setImage(_ image: NSImage?) {
@@ -113,14 +97,6 @@ final class TaskButton: NSView {
         let scale = window?.backingScaleFactor ?? 2
         icon.contents = image.layerContents(forContentsScale: scale)
         icon.contentsScale = scale
-    }
-
-    /// Whether the light in the button's foot is up (the app is in front, or the fish's menu is open).
-    func setGlow(_ on: Bool) {
-        CATransaction.begin()
-        CATransaction.setAnimationDuration(0.22)
-        glow.opacity = on ? 1 : 0
-        CATransaction.commit()
     }
 
     func setState(_ new: State, animated: Bool) {
@@ -135,7 +111,7 @@ final class TaskButton: NSView {
             : CAMediaTimingFunction(name: .easeOut))
         dot.frame = CGRect(x: (TaskButton.size.width - width) / 2, y: 2, width: width, height: 2)
         dot.opacity = opacity
-        glow.opacity = new == .front ? 1 : 0
+        updateFace()
         CATransaction.commit()
     }
 
@@ -148,10 +124,21 @@ final class TaskButton: NSView {
         body.add(hop, forKey: "hop")
     }
 
+    private func updateFace() {
+        let active = state == .front || forceLit
+        if pressed || dragging {
+            face.backgroundColor = Ink.white(0.46)
+        } else if hovered {
+            face.backgroundColor = active ? Ink.white(0.36) : Ink.faceLit
+        } else {
+            face.backgroundColor = active ? Ink.faceLit : Ink.face
+        }
+    }
+
     private func paint() {
         CATransaction.begin()
         CATransaction.setAnimationDuration(0.18)
-        face.backgroundColor = hovered || pressed || dragging || forceLit ? Ink.faceLit : Ink.face
+        updateFace()
         let scale: CGFloat = pressed && !dragging ? 0.92 : 1
         body.transform = CATransform3DMakeScale(scale, scale, 1)
         CATransaction.commit()
